@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_channel.h"
+#include "core/zen_local.h"
 
 #include "api/api_chat_invite.h"
 #include "api/api_credits.h"
@@ -215,6 +216,9 @@ void ChannelData::setFlags(ChannelDataFlags which) {
 		mgInfo->ensureForum(this);
 	}
 	_flags.set(which);
+	if (!allowsForwarding()) {
+		session().zen().clear(id.value);
+	}
 	if (diff & (Flag::Left | Flag::Forbidden)) {
 		if (const auto chat = getMigrateFromChat()) {
 			session().changes().peerUpdated(chat, UpdateFlag::Migration);

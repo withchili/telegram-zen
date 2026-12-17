@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_peer_menu.h"
+#include "core/zen_local.h"
 
 #include "api/api_blocked_peers.h"
 #include "api/api_chat_filters.h"
@@ -320,6 +321,7 @@ private:
 	void addNewWindow(bool addSeparator = true);
 	void addUngroup();
 	void addToggleFolder();
+	void addZen();
 	void addToggleUnreadMark();
 	void addToggleArchive();
 	void addClearHistory();
@@ -738,6 +740,23 @@ void Filler::addToggleFolder() {
 		},
 		.submenuSt = &st::foldersMenu,
 	});
+}
+
+void Filler::addZen() {
+	if (!_peer) {
+		return;
+	}
+	const auto controller = _controller;
+	const auto key = Zen::Key{
+		_peer->id.value,
+		0,
+		_topic ? _topic->rootId().bare : 0,
+	};
+	if (controller->session().zen().available(key)) {
+		_addAction(Zen::Text(u"Deleted messages"_q, u"Удалённые сообщения"_q), [=] {
+			controller->session().zen().show(controller, key);
+		}, nullptr);
+	}
 }
 
 void Filler::addToggleUnreadMark() {
@@ -1949,6 +1968,7 @@ void Filler::addVideoChat() {
 }
 
 void Filler::fillContextMenuActions() {
+	addZen();
 	const auto history = _request.key.history();
 	const auto channel = history ? history->peer->asChannel() : nullptr;
 	if (channel && !channel->amIn() && !history->inChatList()) {
@@ -1995,6 +2015,7 @@ void Filler::fillSearchResultMenuActions() {
 }
 
 void Filler::fillHistoryActions() {
+	addZen();
 	addToggleMuteSubmenu(true);
 	addCreateTopic();
 	addInfo();
@@ -2052,6 +2073,7 @@ void Filler::fillProfileActions() {
 }
 
 void Filler::fillRepliesActions() {
+	addZen();
 	if (_topic) {
 		addInfo();
 		addManageTopic();

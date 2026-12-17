@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_peer.h"
+#include "core/zen_local.h"
 #include "core/zen.h"
 
 #include "api/api_chat_participants.h"
@@ -2195,6 +2196,9 @@ TimeId PeerData::messagesTTL() const {
 void PeerData::setMessagesTTL(TimeId period) {
 	if (_ttlPeriod != period) {
 		_ttlPeriod = period;
+		if (period) {
+			session().zen().clear(id.value);
+		}
 		session().changes().peerUpdated(
 			this,
 			Data::PeerUpdate::Flag::MessagesTTL);

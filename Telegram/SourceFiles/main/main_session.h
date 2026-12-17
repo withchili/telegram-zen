@@ -89,6 +89,8 @@ namespace Wallet {
 class Session;
 } // namespace Wallet
 
+namespace Zen { class Local; }
+
 namespace Main {
 
 class Account;
@@ -117,6 +119,8 @@ public:
 		const MTPUser &user,
 		std::unique_ptr<SessionSettings> settings);
 	~Session();
+
+	[[nodiscard]] Zen::Local &zen() const { return *_zen; }
 
 	Session(const Session &other) = delete;
 	Session &operator=(const Session &other) = delete;
@@ -321,6 +325,7 @@ private:
 	const UserId _userId;
 	const not_null<Account*> _account;
 
+	const std::unique_ptr<Zen::Local> _zen;
 	const std::unique_ptr<SessionSettings> _settings;
 	const std::unique_ptr<Data::Changes> _changes;
 	const std::unique_ptr<ApiWrap> _api;

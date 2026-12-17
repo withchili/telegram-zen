@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/sections/settings_main.h"
+#include "core/zen_local.h"
 
 #include "api/api_cloud_password.h"
 #include "api/api_credits.h"
@@ -362,6 +363,11 @@ void Cover::refreshQrButtonGeometry(int newWidth) {
 void BuildSectionButtons(SectionBuilder &builder) {
 	const auto session = builder.session();
 	const auto controller = builder.controller();
+	builder.addButton({
+		.title = rpl::single(u"Zen"_q),
+		.icon = { &st::menuIconSettings },
+		.onClick = [=] { session->zen().settings(controller); },
+	});
 	const auto showOther = builder.showOther();
 
 	if (!session->supportMode()) {

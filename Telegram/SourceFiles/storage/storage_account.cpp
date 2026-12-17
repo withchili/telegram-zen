@@ -278,6 +278,7 @@ base::flat_set<QString> Account::collectGoodNames() const {
 	};
 	auto result = base::flat_set<QString>{
 		"map0",
+		"zen.local",
 		"map1",
 		"maps",
 		"configs",

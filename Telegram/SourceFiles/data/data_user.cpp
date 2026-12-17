@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_user.h"
+#include "core/zen_local.h"
 
 #include "api/api_credits.h"
 #include "api/api_global_privacy.h"
@@ -660,6 +661,9 @@ void UserData::setFlags(UserDataFlags which) {
 		}
 	}
 	_flags.set((flags() & Flag::Self) | (which & ~Flag::Self));
+	if (!allowsForwarding()) {
+		session().zen().clear(id.value);
+	}
 	if ((diff & Flag::Deleted) && isInaccessible()) {
 		setBotProfileWidget(std::nullopt);
 	}

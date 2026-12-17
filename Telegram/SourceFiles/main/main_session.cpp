@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "main/main_session.h"
+#include "core/zen_local.h"
 
 #include "api/api_peer_colors.h"
 #include "api/api_updates.h"
@@ -108,6 +109,7 @@ Session::Session(
 	std::unique_ptr<SessionSettings> settings)
 : _userId(user.c_user().vid())
 , _account(account)
+, _zen(std::make_unique<Zen::Local>(this))
 , _settings(std::move(settings))
 , _changes(std::make_unique<Data::Changes>(this))
 , _api(std::make_unique<ApiWrap>(this))
@@ -324,6 +326,7 @@ QByteArray Session::validTmpPassword() const {
 
 // Can be called only right before ~Session.
 void Session::finishLogout() {
+	_zen->logout();
 	Wallet::CloseWallet(this);
 	unlockTerms();
 	data().stories().drafts().clear();
