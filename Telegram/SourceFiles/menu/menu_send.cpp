@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "menu/menu_send.h"
+#include "core/zen_local.h"
 
 #include "api/api_common.h"
 #include "apiwrap.h"
@@ -977,6 +978,11 @@ void SetupReadAllMenu(
 		if (!thread) {
 			return;
 		}
+#ifdef ZEN_EXPERIMENTAL_GHOST
+		if (thread->session().zen().ghost.blocks(Zen::Signal::Messages)) {
+			return;
+		}
+#endif
 		*menu = base::make_unique_q<Ui::PopupMenu>(
 			button,
 			st::popupMenuWithIcons);
@@ -1019,6 +1025,12 @@ void SetupUnreadMentionsMenu(
 		const auto peer = thread->peer();
 		const auto topic = thread->asTopic();
 		const auto rootId = topic ? topic->rootId() : 0;
+#ifdef ZEN_EXPERIMENTAL_GHOST
+		if (peer->session().zen().ghost.blocks(Zen::Signal::Messages)) {
+			done();
+			return;
+		}
+#endif
 		using Flag = MTPmessages_ReadMentions::Flag;
 		peer->session().api().request(MTPmessages_ReadMentions(
 			MTP_flags(rootId ? Flag::f_top_msg_id : Flag()),
@@ -1061,6 +1073,12 @@ void SetupUnreadReactionsMenu(
 		const auto sublist = thread->asSublist();
 		const auto peer = thread->peer();
 		const auto rootId = topic ? topic->rootId() : 0;
+#ifdef ZEN_EXPERIMENTAL_GHOST
+		if (peer->session().zen().ghost.blocks(Zen::Signal::Messages)) {
+			done();
+			return;
+		}
+#endif
 		using Flag = MTPmessages_ReadReactions::Flag;
 		peer->session().api().request(MTPmessages_ReadReactions(
 			MTP_flags((rootId ? Flag::f_top_msg_id : Flag(0))

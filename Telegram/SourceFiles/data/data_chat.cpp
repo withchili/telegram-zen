@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_chat.h"
+#include "core/zen_local.h"
 
 #include "api/api_invite_links.h"
 #include "apiwrap.h"
@@ -136,6 +137,9 @@ void ChatData::invalidateParticipants() {
 void ChatData::setFlags(ChatDataFlags which) {
 	const auto wasIn = amIn();
 	_flags.set(which);
+	if (!allowsForwarding()) {
+		session().zen().clear(id.value);
+	}
 	if (wasIn && !amIn()) {
 		crl::on_main(&session(), [=] {
 			if (!amIn()) {

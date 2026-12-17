@@ -733,6 +733,10 @@ PRIVATE
     core/external_control.h
     core/file_utilities.cpp
     core/file_utilities.h
+    core/zen_archive.h
+    core/zen_boxes.cpp
+    core/zen_local.cpp
+    core/zen_local.h
     core/launcher.cpp
     core/launcher.h
     core/local_url_handlers.cpp

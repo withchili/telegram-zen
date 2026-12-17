@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_context_menu.h"
+#include "core/zen_local.h"
 
 #include "api/api_attached_stickers.h"
 #include "api/api_editing.h"
@@ -2081,6 +2082,13 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 
 	// Build the full message menu.
 	FillContextMenuItems(result, list, request, hasPollOption);
+	if (item && list->controllerOrNull() && list->session().zen().available(Zen::Local::key(item))) {
+		const auto controller = list->controller();
+		const auto key = Zen::Local::key(item);
+		result->addAction(Zen::Text(u"Edit history"_q, u"История изменений"_q), [=] {
+			controller->session().zen().show(controller, key);
+		});
+	}
 
 	if (item) {
 		const auto media = item->media();

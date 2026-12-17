@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_histories.h"
+#include "core/zen_local.h"
 
 #include "api/api_text_entities.h"
 #include "apiwrap.h"
@@ -287,6 +288,17 @@ void Histories::readInboxTill(
 	Core::App().notifications().clearIncomingFromHistory(history);
 
 	const auto needsRequest = history->readInboxTillNeedsRequest(tillId);
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (needsRequest && session().zen().holdRead({ history->peer->id.value, 0 }, tillId.bare)) {
+		const auto remaining = history->countStillUnreadLocal(tillId);
+		history->setInboxReadTill(tillId);
+		if (remaining) {
+			history->setUnreadCount(*remaining);
+		}
+		history->updateChatListEntry();
+		return;
+	}
+#endif
 	if (!needsRequest && !force) {
 		DEBUG_LOG(("Reading: readInboxTill finish 1."));
 		return;
@@ -752,6 +764,13 @@ void Histories::sendReadRequests() {
 
 void Histories::sendReadRequest(not_null<History*> history, State &state) {
 	Expects(state.willReadTill > state.sentReadTill);
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (session().zen().holdRead({ history->peer->id.value, 0 }, state.willReadTill.bare)) {
+		state.willReadTill = 0;
+		state.willReadWhen = 0;
+		return;
+	}
+#endif
 
 	const auto tillId = state.sentReadTill = base::take(state.willReadTill);
 	state.willReadWhen = 0;
@@ -830,6 +849,9 @@ void Histories::deleteMessages(
 		not_null<History*> history,
 		const QVector<MTPint> &ids,
 		bool revoke) {
+	for (const auto &id : ids) {
+		session().zen().clear(history->peer->id.value, id.v);
+	}
 	sendRequest(history, RequestType::Delete, [=](Fn<void()> finish) {
 		const auto done = [=](const MTPmessages_AffectedMessages &result) {
 			session().api().applyAffectedMessages(history->peer, result);
@@ -856,6 +878,7 @@ void Histories::deleteAllMessages(
 		MsgId deleteTillId,
 		bool justClear,
 		bool revoke) {
+	session().zen().clear(history->peer->id.value);
 	sendRequest(history, RequestType::Delete, [=](Fn<void()> finish) {
 		const auto peer = history->peer;
 		const auto chat = peer->asChat();
@@ -951,6 +974,7 @@ void Histories::deleteMessagesByDates(
 	TimeId minDate,
 	TimeId maxDate,
 	bool revoke) {
+	session().zen().clear(history->peer->id.value, 0, minDate, maxDate);
 	sendRequest(history, RequestType::Delete, [=](Fn<void()> finish) {
 		const auto peer = history->peer;
 		using Flag = MTPmessages_DeleteHistory::Flag;

@@ -7,6 +7,11 @@
 set(DESKTOP_APP_DISABLE_AUTOUPDATE ON CACHE BOOL "" FORCE)
 cmake_minimum_required(VERSION 3.25...3.31)
 
+option(ZEN_EXPERIMENTAL_GHOST "Local experiment prohibited by Telegram API terms 1.4" OFF)
+if (ZEN_EXPERIMENTAL_GHOST)
+    add_compile_definitions(ZEN_EXPERIMENTAL_GHOST)
+endif()
+
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 include(cmake/validate_special_target.cmake)
