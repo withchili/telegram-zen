@@ -67,3 +67,24 @@ for filename, patterns in {
     for pattern in patterns:
         assert pattern in (src / filename).read_text(), (filename, pattern)
 print('Archive and experimental wiring checks passed')
+
+# Exercise the actual preprocessor guards without the unavailable Qt SDK.
+for filename, token in {
+    'core/zen_boxes.cpp': 'Ghost Mode',
+    'core/zen_ghost.h': 'struct Ghost',
+    'window/window_peer_menu.cpp': 'Mark as read on server',
+    'api/api_send_progress.cpp': 'Zen::Signal::Uploading',
+    'api/api_updates.cpp': 'Zen::Signal::Online',
+    'apiwrap.cpp': 'HoldContents',
+    'data/data_histories.cpp': 'holdRead',
+    'data/data_replies_list.cpp': 'holdRead',
+    'window/main_window.cpp': ' · Ghost',
+}.items():
+    source = '\n'.join(line for line in (src / filename).read_text().splitlines()
+                       if not line.startswith(('#include', '#pragma once')))
+    for enabled in (False, True):
+        flags = ['-DZEN_EXPERIMENTAL_GHOST'] if enabled else []
+        result = subprocess.run(['c++', '-E', '-P', '-x', 'c++', *flags, '-'],
+                                input=source, text=True, capture_output=True, check=True)
+        assert (token in result.stdout) == enabled, (filename, enabled)
+print('Experimental UI and network guards passed')

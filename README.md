@@ -2,12 +2,18 @@
 
 Экспериментальный клиент для переписки на базе Telegram API. База [v7.5.3](https://github.com/telegramdesktop/tdesktop/releases/tag/v7.5.3), `2ace1e894515be4cf8c9e9c69347346404effe42`. [Результаты и открытые проверки](zen/ACCEPTANCE.md). Сборка приложения не подтверждена. Ниже после раздела Zen сохранена документация оригинала. Ссылки на официальные загрузки ведут к другому приложению.
 
+## Локальные функции Zen
+
+В ветке второго этапа откройте **Настройки → Zen**. Сохранение удалённого текста и версий выключено по умолчанию. После включения текст может оставаться на Mac и после удаления собеседником. Хранение по умолчанию составляет 30 дней. В этом же разделе можно очистить архив аккаунта.
+
+**Ghost Mode прямо запрещён [пунктом 1.4 условий Telegram API](https://core.telegram.org/api/terms).** Флаг `ZEN_EXPERIMENTAL_GHOST` по умолчанию выключен. Обычная сборка исключает код режима и его интерфейс. Не распространяйте экспериментальный клиент. Он не гарантирует невидимость. Подробности, источники AyuGram, сборочные команды, область ручного прочтения и ограничения проверки описаны в [руководстве второго этапа](zen/LOCAL.md).
+
 ## Сборка
 
 Нужны Xcode, инструменты из [инструкции macOS](docs/building-mac.md) и место для библиотек и сборки (upstream оценивает примерно в 55 ГБ). Получите собственные реквизиты на [my.telegram.org](https://my.telegram.org). Вне репозитория в файле `$HOME/.config/telegram-zen/api.cmake` с правами 600 задайте `set(TDESKTOP_API_ID "ваш ID" CACHE STRING "" FORCE)` и аналогично `TDESKTOP_API_HASH`. Не размещайте этот файл, out, дампы, профили и логи в Git или артефактах CI. Используйте чистую папку сборки.
 
 ```sh
-git clone --branch zen/messaging --recursive https://github.com/withchili/telegram-zen.git zen
+git clone --branch zen/local-history --recursive https://github.com/withchili/telegram-zen.git zen
 cd zen
 python3 zen/check.py
 Telegram/build/prepare/mac.sh
