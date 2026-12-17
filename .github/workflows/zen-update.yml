@@ -1,0 +1,66 @@
+name: Zen upstream review
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: zen-upstream
+jobs:
+  review:
+    if: github.repository == 'withchili/telegram-zen' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Compare release trees without checking out or executing upstream code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=withchili/telegram-zen
+          upstream=telegramdesktop/tdesktop
+          tag=$(gh api repos/$upstream/releases/latest --jq .tag_name)
+          [[ $tag =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          sha=$(gh api "repos/$upstream/commits/$tag" --jq .sha)
+          [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          branch="zen/update-$tag"
+          git init -q --bare review.git
+          cd review.git
+          git remote add origin "https://github.com/$repo.git"
+          git fetch -q --no-tags origin refs/heads/zen-stable:refs/heads/base
+          git fetch -q --no-tags "https://github.com/$upstream.git" "refs/tags/$tag"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$sha"
+          echo "Stable $tag at $sha" >> "$GITHUB_STEP_SUMMARY"
+          if git merge-base --is-ancestor "$sha" base; then exit 0; fi
+          previous=$(git merge-base base "$sha")
+          if test -n "$(gh pr list -R "$repo" --base zen-stable --head "$branch" --state all --json number --jq '.[].number')"; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge-tree --write-tree base "$sha" > ../report; then
+            echo 'Merge blocked. Base and existing branches preserved.' >> "$GITHUB_STEP_SUMMARY"
+            cat ../report >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          tree=$(head -1 ../report)
+          git diff --check base "$tree" > ../check || { cat ../check >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          {
+            echo "Upstream $tag ($sha), previous merge base $previous"
+            echo 'Clean tree merge and git diff --check passed. Build and runtime tests pending.'
+            echo 'Submodule changes'
+            echo '```'
+            git diff --raw --no-abbrev "$previous" "$sha" | awk '$1 == ":160000" || $2 == "160000"'
+            git diff "$previous" "$sha" -- .gitmodules
+            echo '```'
+          } > ../body
+          cat ../body >> "$GITHUB_STEP_SUMMARY"
+          gh auth setup-git
+          if git ls-remote --exit-code origin "refs/heads/$branch" > ../existing; then
+            git fetch origin "refs/heads/$branch"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree"
+          else
+            commit=$(git commit-tree "$tree" -p base -p "$sha" -m "Review Telegram Desktop $tag for Zen")
+            git push origin "$commit:refs/heads/$branch"
+          fi
+          gh pr create -R "$repo" --base zen-stable --head "$branch" --draft --title "Review $tag for Zen" --body-file ../body
