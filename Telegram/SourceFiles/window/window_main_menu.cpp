@@ -346,7 +346,7 @@ MainMenu::MainMenu(
 
 	setupUserpicButton();
 	setupAccountsToggle();
-	setupSetEmojiStatus();
+	_setEmojiStatus->hide();
 	setupAccounts();
 	setupArchive();
 	setupMenu();
@@ -507,7 +507,7 @@ void MainMenu::setupArchive() {
 	const auto checkArchive = [=] {
 		const auto f = folder();
 		return f
-			&& (!f->chatsList()->empty() || f->storiesCount() > 0)
+			&& !f->chatsList()->empty()
 			&& controller->session().settings().archiveInMainMenu();
 	};
 
@@ -711,15 +711,6 @@ void MainMenu::setupMenu() {
 		), controller, true)->addClickHandler([=](Qt::MouseButton which) {
 			if (which == Qt::LeftButton) {
 				controller->showNewGroup();
-			}
-		});
-
-		AddMyChannelsBox(addAction(
-			tr::lng_create_channel_title(),
-			{ &st::menuIconChannel }
-		), controller, false)->addClickHandler([=](Qt::MouseButton which) {
-			if (which == Qt::LeftButton) {
-				controller->showNewChannel();
 			}
 		});
 

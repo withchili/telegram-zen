@@ -5636,10 +5636,9 @@ bool InnerWidget::communitySearchActive() const {
 
 void InnerWidget::updateSearchIn() {
 	if (_searchResultsOnlyTitle
-		|| (!_searchState.inChat
-			&& _searchHashOrCashtag == HashOrCashtag::None
-			&& !archiveSearchActive()
-			&& !communitySearchActive())) {
+		|| !_searchState.inChat
+		|| (_searchState.tab != ChatSearchTab::ThisPeer
+			&& _searchState.tab != ChatSearchTab::ThisTopic)) {
 		_searchIn = nullptr;
 		return;
 	} else if (!_searchIn) {
@@ -5697,21 +5696,6 @@ void InnerWidget::updateSearchIn() {
 		: sublist
 		? Ui::MakeUserpicThumbnail(sublist->sublistPeer())
 		: nullptr;
-	const auto myIcon = Ui::MakeIconThumbnail(st::menuIconChats);
-	const auto archiveIcon = (_openedFolder && !_searchState.inChat)
-		? Ui::MakeIconThumbnail(st::menuIconArchive)
-		: nullptr;
-	const auto communityChannel = _searchState.community
-		? _searchState.community
-		: communityModeShown()
-		? _openedCommunity->channel().get()
-		: nullptr;
-	const auto communityIcon = (communityChannel && !_searchState.inChat)
-		? Ui::MakeUserpicThumbnail(communityChannel)
-		: nullptr;
-	const auto publicIcon = (_searchHashOrCashtag != HashOrCashtag::None)
-		? Ui::MakeIconThumbnail(st::menuIconChannel)
-		: nullptr;
 	const auto peerTabType = (peer && peer->isBroadcast())
 		? ChatSearchPeerTabType::Channel
 		: (peer && (peer->isChat() || peer->isMegagroup()))
@@ -5726,10 +5710,6 @@ void InnerWidget::updateSearchIn() {
 	_searchIn->apply({
 		{ ChatSearchTab::ThisTopic, topicIcon },
 		{ ChatSearchTab::ThisPeer, peerIcon },
-		{ ChatSearchTab::ThisCommunity, communityIcon },
-		{ ChatSearchTab::Archive, archiveIcon },
-		{ ChatSearchTab::MyMessages, myIcon },
-		{ ChatSearchTab::PublicPosts, publicIcon },
 	}, _searchState.tab, peerTabType, fromImage, fromName);
 }
 
@@ -6231,7 +6211,6 @@ bool InnerWidget::chooseHashtag() {
 		_refreshHashtagsRequests.fire({});
 		selectByMouse(QCursor::pos());
 	} else {
-		session().local().saveRecentSearchHashtags('#' + hashtag->tag);
 		_completeHashtagRequests.fire_copy(hashtag->tag);
 	}
 	return true;
@@ -6363,9 +6342,6 @@ bool InnerWidget::chooseRow(
 	};
 	auto chosen = modifyChosenRow(computeChosenRow(), modifiers);
 	if (chosen.key) {
-		if (IsServerMsgId(chosen.message.fullId.msg)) {
-			session().local().saveRecentSearchHashtags(_filter);
-		}
 		if (!chosen.message.fullId) {
 			if (const auto history = chosen.key.history()) {
 				if (history->peer->forum()) {

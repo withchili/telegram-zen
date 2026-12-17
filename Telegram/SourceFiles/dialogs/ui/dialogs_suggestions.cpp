@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/ui/dialogs_suggestions.h"
+#include "core/zen.h"
 
 #include "api/api_chat_participants.h"
 #include "api/api_peer_search.h"
@@ -2772,6 +2773,9 @@ void Suggestions::requestAppsSearch() {
 }
 
 void Suggestions::requestSearchList(not_null<SearchList*> search) {
+	if (!Zen::Available(Zen::Feature::GlobalSearch)) {
+		return;
+	}
 	if (search->requestId || search->loaded || search->query.isEmpty()) {
 		return;
 	}

@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_search_posts.h"
+#include "core/zen.h"
 
 #include "apiwrap.h"
 #include "base/unixtime.h"
@@ -200,6 +201,9 @@ void PostsSearch::applyQuery() {
 }
 
 void PostsSearch::requestSearch(const QString &query) {
+	if (!Zen::Available(Zen::Feature::GlobalSearch)) {
+		return;
+	}
 	auto &entry = _entries[query];
 	if (entry.searchId || entry.loaded) {
 		return;

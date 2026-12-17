@@ -1236,20 +1236,6 @@ void BuildInformationSection(SectionBuilder &builder) {
 	});
 	builder.add(nullptr, [] {
 		return SearchEntry{
-			.id = u"edit/channel"_q,
-			.title = tr::lng_settings_channel_label(tr::now),
-			.keywords = { u"channel"_q, u"personal"_q },
-		};
-	});
-	builder.add(nullptr, [] {
-		return SearchEntry{
-			.id = u"edit/birthday"_q,
-			.title = tr::lng_settings_birthday_label(tr::now),
-			.keywords = { u"birthday"_q, u"date"_q, u"birth"_q },
-		};
-	});
-	builder.add(nullptr, [] {
-		return SearchEntry{
 			.id = u"edit/chat-automation"_q,
 			.title = tr::lng_settings_chat_automation_label(tr::now),
 			.keywords = {
@@ -1351,8 +1337,6 @@ void Information::setupContent() {
 		SetupPhoto(container, controller, self, &targets);
 		SetupBio(container, self, &targets);
 		SetupRows(container, controller, self, &targets);
-		SetupPersonalChannel(container, controller, self, &targets);
-		SetupBirthday(container, controller, self, &targets);
 		SetupAccountsWrap(container, controller, &targets);
 
 		*photo = targets.photo;

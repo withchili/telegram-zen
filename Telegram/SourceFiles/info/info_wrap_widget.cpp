@@ -265,26 +265,17 @@ void WrapWidget::setupShortcuts() {
 	const auto isContentSearch = [=] {
 		return _content && _content->searchAvailable();
 	};
-	const auto isSearchSettings = [=] {
-		return isSettings()
-			&& (_controller->section().settingsType()
-				== ::Settings::Search::Id());
-	};
 
 	Shortcuts::Requests(
 	) | rpl::filter([=] {
 		return (Core::App().activeWindow()
 				== &_controller->parentController()->window())
-			&& (requireTopBarSearch() || isSettings() || isContentSearch());
+			&& (!isSettings() && (requireTopBarSearch() || isContentSearch()));
 	}) | rpl::on_next([=](not_null<Shortcuts::Request*> request) {
 		using Command = Shortcuts::Command;
 		request->check(Command::Search) && request->handle([=] {
 			if (requireTopBarSearch()) {
 				_topBar->showSearch();
-			} else if (isSearchSettings()) {
-				_content->setInnerFocus();
-			} else if (isSettings()) {
-				_controller->showSettings(::Settings::Search::Id());
 			} else if (isContentSearch()) {
 				_content->showSearch();
 			}
@@ -531,17 +522,7 @@ void WrapWidget::setupTopBarMenuToggle() {
 		addProfileCallsButton();
 	} else if (section.type() == Section::Type::Settings) {
 		addTopBarMenuButton();
-		if (section.settingsType() == ::Settings::MainId()) {
-			const auto &st = (wrap() == Wrap::Layer)
-				? st::infoLayerTopBarSearch
-				: st::infoTopBarSearch;
-			const auto button = _topBar->addButton(
-				base::make_unique_q<Ui::IconButton>(_topBar, st));
-			button->setAccessibleName(tr::lng_dlg_filter(tr::now));
-			button->addClickHandler([=] {
-				_controller->showSettings(::Settings::Search::Id());
-			});
-		} else if (section.settingsType() == ::Settings::ShortcutsId()) {
+		if (section.settingsType() == ::Settings::ShortcutsId()) {
 			const auto &st = (wrap() == Wrap::Layer)
 				? st::infoLayerTopBarKeysLegend
 				: st::infoTopBarKeysLegend;

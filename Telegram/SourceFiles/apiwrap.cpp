@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "apiwrap.h"
+#include "core/zen.h"
 
 #include "api/api_ai_compose_styles.h"
 #include "api/api_attached_stickers.h"
@@ -1988,6 +1989,9 @@ void ApiWrap::joinChannel(
 		not_null<ChannelData*> channel,
 		JoinChannelMode mode,
 		Fn<void()> done) {
+	if (!Zen::AllowsChat(channel)) {
+		return;
+	}
 	const auto news = (mode == JoinChannelMode::News)
 		&& Api::UsesNewsSubscription(channel);
 	if (news ? channel->amParticipant() : channel->amIn()) {

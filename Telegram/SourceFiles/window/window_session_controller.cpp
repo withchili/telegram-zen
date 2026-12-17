@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_session_controller.h"
+#include "core/zen.h"
 
 #include "api/api_cloud_password.h"
 #include "api/api_text_entities.h"
@@ -693,6 +694,9 @@ void OpenPeerWithSidebar(
 		std::optional<Storage::SharedMediaType> media,
 		const SectionShow &params,
 		MsgId msgId) {
+	if (!Zen::AllowsChat(peer)) {
+		return;
+	}
 	const auto controller = navigation->parentController();
 	auto &columns = controller->columns();
 	const auto tabbedPinned = columns.tabbedSelectorSectionEnabled();
@@ -724,6 +728,9 @@ void OpenPeerWithSidebar(
 void SessionNavigation::showPeerByLinkResolved(
 		not_null<PeerData*> peer,
 		const PeerByLinkInfo &info) {
+	if (!Zen::AllowsChat(peer)) {
+		return;
+	}
 	auto params = SectionShow{
 		SectionShow::Way::Forward
 	};
@@ -1395,6 +1402,9 @@ void SessionNavigation::showRepliesForMessage(
 		MsgId rootId,
 		MsgId commentId,
 		const SectionShow &params) {
+	if (!Zen::AllowsChat(history->peer)) {
+		return;
+	}
 	const auto activation = params.activation;
 	const auto refuseUnavailable = [=](not_null<PeerData*> peer) {
 		if (peer->isBroadcast()) {
@@ -1581,6 +1591,9 @@ void SessionNavigation::showThread(
 void SessionNavigation::showPeerInfo(
 		not_null<PeerData*> peer,
 		const SectionShow &params) {
+	if (!Zen::AllowsChat(peer)) {
+		return;
+	}
 	//if (Adaptive::ThreeColumn()
 	//	&& !Core::App().settings().thirdSectionInfoEnabled()) {
 	//	Core::App().settings().setThirdSectionInfoEnabled(true);
@@ -1713,6 +1726,9 @@ void SessionNavigation::searchMessages(
 		const QString &query,
 		Dialogs::Key inChat,
 		PeerData *searchFrom) {
+	if (!Zen::AllowsSearch(inChat.peer(), parentController()->activeChatCurrent().peer())) {
+		return;
+	}
 	parentController()->content()->searchMessages(query, inChat, searchFrom);
 }
 
@@ -2131,6 +2147,9 @@ bool SessionController::hasTabbedSelectorOwnership() const {
 }
 
 void SessionController::showEditPeerBox(PeerData *peer) {
+	if (peer && !Zen::AllowsChat(peer)) {
+		return;
+	}
 	_showEditPeer = peer;
 	session().api().requestFullPeer(peer);
 }
@@ -3100,6 +3119,9 @@ void SessionController::closeThirdSection() {
 }
 
 void SessionController::showPeer(not_null<PeerData*> peer, MsgId msgId) {
+	if (!Zen::AllowsChat(peer)) {
+		return;
+	}
 	if (const auto channel = peer->asChannel()) {
 		if (channel->isCommunity()) {
 			showPeerInfo(channel, SectionShow());
@@ -3381,6 +3403,9 @@ void SessionController::clearChooseReportMessages() const {
 void SessionController::showInNewWindow(
 		SeparateId id,
 		MsgId msgId) {
+	if (id.thread && !Zen::AllowsChat(id.thread->owningHistory()->peer)) {
+		return;
+	}
 	if (!CanShowSeparateWindow(id)) {
 		Assert(id.thread != nullptr);
 		showThread(id.thread, msgId, SectionShow::Way::ClearStack);
@@ -3463,6 +3488,9 @@ void SessionController::showPeerHistory(
 		PeerId peerId,
 		const SectionShow &params,
 		MsgId msgId) {
+	if (peerId && !Zen::AllowsChat(session().data().peer(peerId))) {
+		return;
+	}
 	if (const auto peer = session().data().peerLoaded(peerId)) {
 		if (const auto channel = peer->asChannel()) {
 			if (channel->isCommunity()) {
@@ -3477,6 +3505,9 @@ void SessionController::showPeerHistory(
 void SessionController::showMessage(
 		not_null<const HistoryItem*> item,
 		const SectionShow &params) {
+	if (!Zen::AllowsChat(item->history()->peer)) {
+		return;
+	}
 	_window->invokeForSessionController(
 		&item->history()->session().account(),
 		item->history()->peer,
@@ -3658,7 +3689,7 @@ void SessionController::showNewGroup() {
 }
 
 void SessionController::showNewChannel() {
-	_window->show(Box<GroupInfoBox>(this, GroupInfoBox::Type::Channel));
+
 }
 
 Window::Adaptive &SessionController::adaptive() const {
@@ -4228,6 +4259,9 @@ void SessionController::openPeerStory(
 		not_null<PeerData*> peer,
 		StoryId storyId,
 		Data::StoriesContext context) {
+	if (!Zen::Available(Zen::Feature::Stories)) {
+		return;
+	}
 	using namespace Media::View;
 	using namespace Data;
 
@@ -4257,6 +4291,9 @@ void SessionController::openPeerStories(
 		std::optional<Data::StorySourcesList> list,
 		bool onlyLive,
 		bool afterReload) {
+	if (!Zen::Available(Zen::Feature::Stories)) {
+		return;
+	}
 	using namespace Media::View;
 	using namespace Data;
 

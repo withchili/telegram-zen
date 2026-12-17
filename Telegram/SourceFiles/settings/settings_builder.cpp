@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/settings_builder.h"
+#include "core/zen.h"
 
 #include "api/api_user_privacy.h"
 #include "apiwrap.h"
@@ -232,7 +233,9 @@ void SearchRegistry::add(
 		not_null<const BuildHelper*> builder) {
 	_sections[meta->id] = meta;
 	_builders[meta->id.get()] = builder;
-	_indexers.push_back(builder);
+	if (Zen::Available(Zen::Feature::SettingsSearch)) {
+		_indexers.push_back(builder);
+	}
 }
 
 const BuildHelper *SearchRegistry::builder(

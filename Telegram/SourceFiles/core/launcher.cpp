@@ -473,7 +473,11 @@ void Launcher::writeInstallBetaVersionsSetting() {
 }
 
 bool Launcher::checkPortableVersionFolder() {
+#ifdef Q_OS_MACOS
+	return true;
+#else
 	return CheckPortableVersionFolder();
+#endif
 }
 
 QStringList Launcher::readArguments(int argc, char *argv[]) const {
@@ -652,7 +656,9 @@ void Launcher::processArguments() {
 	gStartToSettings = parseResult.contains("-tosettings");
 	gStartInTray = parseResult.contains("-startintray");
 	gQuit = parseResult.contains("-quit");
+#ifndef Q_OS_MACOS
 	_customWorkingDir = parseResult.value("-workdir", {}).join(QString());
+#endif
 	if (!_customWorkingDir.isEmpty()) {
 		_customWorkingDir = QDir(_customWorkingDir).absolutePath() + '/';
 	}

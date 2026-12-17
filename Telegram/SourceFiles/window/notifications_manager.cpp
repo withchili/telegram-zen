@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/notifications_manager.h"
+#include "core/zen.h"
 
 #include "api/api_reactions_notify_settings.h"
 #include "api/api_updates.h"
@@ -467,7 +468,7 @@ void System::schedule(Data::ItemNotification notification) {
 	const auto type = notification.type;
 	const auto thread = item->notificationThread();
 	const auto skip = skipNotification(notification);
-	if (skip.value == SkipState::Skip) {
+	if (skip.value == SkipState::Skip || !Zen::AllowsChat(item->history()->peer)) {
 		thread->popNotification(notification);
 		return;
 	}

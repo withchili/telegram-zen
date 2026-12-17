@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/business/settings_chatbots.h"
+#include "core/zen.h"
 
 #include "apiwrap.h"
 #include "boxes/peers/edit_peer_permissions_box.h"
@@ -443,7 +444,7 @@ void AppendUsersFromPeerList(
 	) | rpl::map([=](
 			const QString &username) -> rpl::producer<BotSearchState> {
 		const auto query = ParseUsernameQuery(username);
-		if (!query.valid) {
+		if (!Zen::Available(Zen::Feature::GlobalSearch) || !query.valid) {
 			return rpl::single(BotSearchState());
 		}
 		const auto extracted = query.value;

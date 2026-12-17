@@ -423,32 +423,17 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"my-profile/gifts"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			if (!ctx.controller) {
-				return Result::NeedsAuth;
-			}
-			ctx.controller->showSection(
-				Info::PeerGifts::Make(ctx.controller->session().user()));
-			return Result::Handled;
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"my-profile/archived-posts"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			if (!ctx.controller) {
-				return Result::NeedsAuth;
-			}
-			ctx.controller->showSection(Info::Stories::Make(
-				ctx.controller->session().user(),
-				Info::Stories::ArchiveId()));
-			return Result::Handled;
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"emoji-status"_q,
-		.action = AliasTo{ u"chats"_q, u"emoji-status"_q },
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -473,12 +458,7 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"profile-color/profile/use-gift"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPeerColorBox(
-				ctx,
-				PeerColorTab::Profile,
-				u"profile-color/use-gift"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -510,12 +490,7 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"profile-color/name/use-gift"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPeerColorBox(
-				ctx,
-				PeerColorTab::Name,
-				u"profile-color/use-gift"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -902,95 +877,47 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/gifts"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPrivacyBox(
-				ctx,
-				PrivacyKey::GiftsAutoSave,
-				[=] { return std::make_unique<::Settings::GiftsAutoSavePrivacyController>(); });
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/gifts/show-icon"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPrivacyBox(
-				ctx,
-				PrivacyKey::GiftsAutoSave,
-				[=] { return std::make_unique<::Settings::GiftsAutoSavePrivacyController>(); },
-				u"privacy/show-icon"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/gifts/never"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPrivacyBox(
-				ctx,
-				PrivacyKey::GiftsAutoSave,
-				[=] { return std::make_unique<::Settings::GiftsAutoSavePrivacyController>(); },
-				u"privacy/never"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/gifts/always"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPrivacyBox(
-				ctx,
-				PrivacyKey::GiftsAutoSave,
-				[=] { return std::make_unique<::Settings::GiftsAutoSavePrivacyController>(); },
-				u"privacy/always"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/gifts/accepted-types"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPrivacyBox(
-				ctx,
-				PrivacyKey::GiftsAutoSave,
-				[=] { return std::make_unique<::Settings::GiftsAutoSavePrivacyController>(); },
-				u"privacy/accepted-types"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/birthday"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPrivacyBox(
-				ctx,
-				PrivacyKey::Birthday,
-				[=] { return std::make_unique<::Settings::BirthdayPrivacyController>(); });
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/birthday/add"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return OpenInternalUrl(ctx, u"internal:edit_birthday"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/birthday/never"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPrivacyBox(
-				ctx,
-				PrivacyKey::Birthday,
-				[=] { return std::make_unique<::Settings::BirthdayPrivacyController>(); },
-				u"privacy/never"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"privacy/birthday/always"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowPrivacyBox(
-				ctx,
-				PrivacyKey::Birthday,
-				[=] { return std::make_unique<::Settings::BirthdayPrivacyController>(); },
-				u"privacy/always"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -1430,7 +1357,7 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"appearance/your-color/profile/use-gift"_q,
-		.action = AliasTo{ u"settings"_q, u"profile-color/profile/use-gift"_q },
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -1450,7 +1377,7 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"appearance/your-color/name/use-gift"_q,
-		.action = AliasTo{ u"settings"_q, u"profile-color/name/use-gift"_q },
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -1652,13 +1579,7 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"stars/gift"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			if (!ctx.controller) {
-				return Result::NeedsAuth;
-			}
-			Ui::ShowGiftCreditsBox(ctx.controller, nullptr);
-			return Result::Handled;
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -1695,24 +1616,12 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"send-gift"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			if (!ctx.controller) {
-				return Result::NeedsAuth;
-			}
-			Ui::ChooseStarGiftRecipient(ctx.controller);
-			return Result::Handled;
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
 		.path = u"send-gift/self"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			if (!ctx.controller) {
-				return Result::NeedsAuth;
-			}
-			Ui::ShowStarGiftBox(ctx.controller, ctx.controller->session().user());
-			return Result::Handled;
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -1765,22 +1674,7 @@ void RegisterSettingsHandlers(Router &router) {
 
 	router.add(u"settings"_q, {
 		.path = u"search"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			if (!ctx.controller) {
-				return Result::NeedsAuth;
-			}
-			const auto self = ctx.controller->session().user();
-			auto stack = std::vector<std::shared_ptr<Info::ContentMemento>>();
-			stack.push_back(std::make_shared<Info::Settings::Memento>(
-				self,
-				::Settings::MainId()));
-			stack.push_back(std::make_shared<Info::Settings::Memento>(
-				self,
-				::Settings::Search::Id()));
-			ctx.controller->showSection(
-				std::make_shared<Info::Memento>(std::move(stack)));
-			return Result::Handled;
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	router.add(u"settings"_q, {
@@ -1826,9 +1720,7 @@ void RegisterSettingsHandlers(Router &router) {
 	});
 	router.add(u"settings"_q, {
 		.path = u"edit/birthday"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return OpenInternalUrl(ctx, u"internal:edit_birthday"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 	router.add(u"settings"_q, {
 		.path = u"edit/change-number"_q,
@@ -1853,10 +1745,7 @@ void RegisterSettingsHandlers(Router &router) {
 	});
 	router.add(u"settings"_q, {
 		.path = u"edit/channel"_q,
-		.action = SettingsControl{
-			::Settings::InformationId(),
-			u"edit/channel"_q,
-		},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 	router.add(u"settings"_q, {
 		.path = u"edit/add-account"_q,
@@ -2040,51 +1929,27 @@ void RegisterSettingsHandlers(Router &router) {
 	// Notification type deep links - Channels.
 	router.add(u"settings"_q, {
 		.path = u"notifications/channels"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowNotificationType(ctx, Data::DefaultNotify::Broadcast);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 	router.add(u"settings"_q, {
 		.path = u"notifications/channels/edit"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowNotificationType(ctx, Data::DefaultNotify::Broadcast);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 	router.add(u"settings"_q, {
 		.path = u"notifications/channels/show"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowNotificationType(
-				ctx,
-				Data::DefaultNotify::Broadcast,
-				u"notifications/type/show"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 	router.add(u"settings"_q, {
 		.path = u"notifications/channels/sound"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowNotificationType(
-				ctx,
-				Data::DefaultNotify::Broadcast,
-				u"notifications/type/sound"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 	router.add(u"settings"_q, {
 		.path = u"notifications/channels/add-exception"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowNotificationType(
-				ctx,
-				Data::DefaultNotify::Broadcast,
-				u"notifications/type/add-exception"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 	router.add(u"settings"_q, {
 		.path = u"notifications/channels/delete-exceptions"_q,
-		.action = CodeBlock{ [](const Context &ctx) {
-			return ShowNotificationType(
-				ctx,
-				Data::DefaultNotify::Broadcast,
-				u"notifications/type/delete-exceptions"_q);
-		}},
+		.action = SettingsSection{ ::Settings::MainId() },
 	});
 
 	// Other notification deep links.

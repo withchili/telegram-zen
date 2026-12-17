@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/view/media_view_overlay_widget.h"
+#include "core/zen.h"
 
 #include "api/api_attached_stickers.h"
 #include "api/api_peer_photo.h"
@@ -4250,7 +4251,7 @@ void OverlayWidget::handleSharedMediaUpdate(SharedMediaWithLastSlice &&update) {
 }
 
 std::optional<OverlayWidget::UserPhotosKey> OverlayWidget::userPhotosKey() const {
-	if (!_message && _user && _photo) {
+	if (Zen::Available(Zen::Feature::ProfileHistory) && !_message && _user && _photo) {
 		return UserPhotosKey{ peerToUser(_user->id), _photo->id };
 	}
 	return std::nullopt;
@@ -4804,12 +4805,21 @@ void OverlayWidget::activate() {
 }
 
 void OverlayWidget::show(OpenRequest request) {
+	if (request.story()
+		|| (request.peer() && !Zen::AllowsChat(request.peer()))
+		|| (request.item() && !Zen::AllowsChat(request.item()->history()->peer))) {
+		return;
+	}
 	const auto story = request.story();
 	const auto document = story ? story->document() : request.document();
 	const auto photo = story ? story->photo() : request.photo();
 	const auto call = story ? story->call() : request.call();
 	const auto contextItem = request.item();
 	const auto contextPeer = request.peer();
+	if (!contextItem && contextPeer && contextPeer->isUser() && photo
+		&& photo->id != contextPeer->userpicPhotoId()) {
+		return;
+	}
 	const auto contextTopicRootId = request.topicRootId();
 	const auto contextMonoforumPeerId = request.monoforumPeerId();
 	_drawButtonEnabled = request.showDrawButton();

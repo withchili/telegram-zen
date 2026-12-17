@@ -292,12 +292,6 @@ void BuildAutoDownloadSection(SectionBuilder &builder) {
 		&st::menuIconGroups,
 		Source::Group,
 		{ u"auto"_q, u"download"_q, u"groups"_q, u"media"_q });
-	add(
-		u"advanced/auto_download_channels"_q,
-		tr::lng_media_auto_in_channels(),
-		&st::menuIconChannel,
-		Source::Channel,
-		{ u"auto"_q, u"download"_q, u"channels"_q, u"media"_q });
 
 	builder.addSkip(st::settingsCheckboxesSkip);
 }

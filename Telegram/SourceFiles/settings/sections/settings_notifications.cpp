@@ -1164,11 +1164,6 @@ void BuildNotifyTypeSection(SectionBuilder &builder) {
 			controller,
 			Data::DefaultNotify::Group,
 			showOther);
-		const auto channels = AddTypeButton(
-			ctx.container,
-			controller,
-			Data::DefaultNotify::Broadcast,
-			showOther);
 		const auto reactions = AddReactionsButton(
 			ctx.container,
 			controller,
@@ -1181,10 +1176,6 @@ void BuildNotifyTypeSection(SectionBuilder &builder) {
 			ctx.highlights->push_back({
 				u"notifications/groups"_q,
 				{ groups.get(), { .rippleShape = true } },
-			});
-			ctx.highlights->push_back({
-				u"notifications/channels"_q,
-				{ channels.get(), { .rippleShape = true } },
 			});
 			ctx.highlights->push_back({
 				u"notifications/reactions"_q,
@@ -1206,14 +1197,6 @@ void BuildNotifyTypeSection(SectionBuilder &builder) {
 			.title = tr::lng_notification_groups(tr::now),
 			.keywords = { u"groups"_q, u"chats"_q },
 			.icon = { &st::menuIconGroups },
-		};
-	});
-	builder.add(nullptr, [] {
-		return SearchEntry{
-			.id = u"notifications/channels"_q,
-			.title = tr::lng_notification_channels(tr::now),
-			.keywords = { u"channels"_q, u"broadcast"_q },
-			.icon = { &st::menuIconChannel },
 		};
 	});
 	builder.add(nullptr, [] {

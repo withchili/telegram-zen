@@ -1,3 +1,41 @@
+# Unofficial Telegram Zen для macOS arm64
+
+Экспериментальный клиент для переписки на базе Telegram API. База [v7.5.3](https://github.com/telegramdesktop/tdesktop/releases/tag/v7.5.3), `2ace1e894515be4cf8c9e9c69347346404effe42`. [Результаты и открытые проверки](zen/ACCEPTANCE.md). Сборка приложения не подтверждена. Ниже после раздела Zen сохранена документация оригинала. Ссылки на официальные загрузки ведут к другому приложению.
+
+## Сборка
+
+Нужны Xcode, инструменты из [инструкции macOS](docs/building-mac.md) и место для библиотек и сборки (upstream оценивает примерно в 55 ГБ). Получите собственные реквизиты на [my.telegram.org](https://my.telegram.org). Вне репозитория в файле `$HOME/.config/telegram-zen/api.cmake` с правами 600 задайте `set(TDESKTOP_API_ID "ваш ID" CACHE STRING "" FORCE)` и аналогично `TDESKTOP_API_HASH`. Не размещайте этот файл, out, дампы, профили и логи в Git или артефактах CI. Используйте чистую папку сборки.
+
+```sh
+git clone --branch zen/messaging --recursive https://github.com/withchili/telegram-zen.git zen
+cd zen
+python3 zen/check.py
+Telegram/build/prepare/mac.sh
+Telegram/configure.sh -C "$HOME/.config/telegram-zen/api.cmake" -DCMAKE_OSX_ARCHITECTURES=arm64
+cmake --build out --config Release --target Telegram
+app="out/Release/Unofficial Telegram Zen.app"
+lipo -archs "$app/Contents/MacOS/Unofficial Telegram Zen"
+plutil -p "$app/Contents/Info.plist"
+```
+
+Для архива начните с распакованного корня, пропустив clone и cd. До запуска проверьте arm64, идентификатор `io.withchili.telegramzen`, отсутствие CFBundleURLTypes и подпись. Откройте отдельный .app и войдите заново. Каталог Zen — `~/Library/Application Support/Unofficial Telegram Zen/`. Не копируйте tdata. Сохраните официальный клиент и его данные на месте.
+
+## Обновление и откат
+
+После ревью основной PR вливается в zen-stable. Отдельный workflow должен попасть в dev. Для запуска разрешите Actions в форке, для создания PR включите Allow GitHub Actions to create and approve pull requests. Запустите Zen upstream review вручную из dev. Еженедельная проверка в понедельник в 06:17 UTC. Сверьте SHA стабильного тега, gitlink и изменения CI, изучите отчёт о конфликтах, обновите подмодули на проверенных ревизиях и повторите тесты. Не запускайте чужой код с секретами. Если токен не может записать изменения workflow, подготовьте merge вручную в отдельной ветке от zen-stable. Автослияния и выпуска нет.
+
+Перед обновлением закройте Zen и сделайте локальную защищённую резервную копию только его каталога. Для отката восстановите предыдущий проверенный Zen .app и соответствующий ему снимок данных. Не открывайте новый формат старой версией без совместимого снимка.
+
+## Подготовка выпуска
+
+Сохраните SHA коммита, вывод `git submodule status --recursive`, архив всех отслеживаемых исходников и контрольные суммы. В чистом клоне после проверки всех gitlink используйте `git ls-files --recurse-submodules -z | COPYFILE_DISABLE=1 tar -czf ../zen-source.tar.gz --null -T -` и `shasum -a 256 ../zen-source.tar.gz`. Сохраните GPLv3, исключение OpenSSL, LEGAL и уведомления зависимостей. Раздавайте соответствующий исходный код вместе с бинарником.
+
+После проверок подпишите вложенные библиотеки и вспомогательные приложения изнутри наружу сертификатом Developer ID Application с hardened runtime и timestamp. Проверьте права каждого компонента. Для основного пакета используйте `codesign --force --options runtime --timestamp --entitlements Telegram/Telegram/Telegram.entitlements --sign "$IDENTITY" "$app"`, затем `codesign --verify --deep --strict "$app"`. Упакуйте через `ditto -c -k --keepParent "$app" Zen.zip`. После отдельного разрешения на отправку в Apple выполните `xcrun notarytool submit Zen.zip --keychain-profile Zen --wait`. При Accepted выполните `xcrun stapler staple "$app"`, `xcrun stapler validate "$app"`, `spctl -a -vv "$app"`. Пересоберите ZIP и вычислите SHA-256. Эта процедура не проверялась.
+
+[Условия Telegram API](https://core.telegram.org/api/terms), пункты 1.3–1.4 и 2.1–2.4, требуют проверки основных функций, корректных статусов, собственных реквизитов и прозрачного брендинга. Оставлены online, last seen, набор и прочтение. Используются неофициальное название и собственный графитовый знак. Отключение каналов, поиска, историй и Mini Apps может конфликтовать с требованием сохранить базовые функции. Согласование с Telegram не получено. До выпуска проверьте также раздел 3 о рекламе, остальные логотипы внутри клиента и описание в магазине.
+
+---
+
 # [Telegram Desktop][telegram_desktop] – Official Messenger
 
 This is the complete source code and the build instructions for the official [Telegram][telegram] messenger desktop client, based on the [Telegram API][telegram_api] and the [MTProto][telegram_proto] secure protocol.

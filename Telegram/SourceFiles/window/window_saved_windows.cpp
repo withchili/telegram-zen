@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_saved_windows.h"
+#include "core/zen.h"
 
 #include "apiwrap.h"
 #include "base/call_delayed.h"
@@ -1287,7 +1288,7 @@ void SavedWindows::resolveSlot(not_null<Step*> step, int index) {
 		}
 	});
 	waitPeer(step, key.peer, [=](PeerData *peer) {
-		if (!peer) {
+		if (!Zen::AllowsChat(peer)) {
 			apply(nullptr);
 			return;
 		}
@@ -1313,7 +1314,7 @@ void SavedWindows::resolveSlot(not_null<Step*> step, int index) {
 				return;
 			}
 			waitPeer(step, key.monoforumPeer, [=](PeerData *sublistPeer) {
-				if (!sublistPeer) {
+				if (!Zen::AllowsChat(sublistPeer)) {
 					apply(nullptr);
 				} else if (peer->isSelf()) {
 					apply(session->data().savedMessages().sublist(

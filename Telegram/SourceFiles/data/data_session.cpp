@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_session.h"
+#include "core/zen.h"
 
 #include "api/api_bot.h"
 #include "api/api_chat_participants.h"
@@ -772,7 +773,8 @@ not_null<UserData*> Session::processUser(const MTPUser &data) {
 					flags |= UpdateFlag::ManagedBot;
 				}
 				info->activeUsers = data.vbot_active_users().value_or_empty();
-				const auto hasMainApp = data.is_bot_has_main_app();
+				const auto hasMainApp = Zen::Available(Zen::Feature::MiniApps)
+					&& data.is_bot_has_main_app();
 				if (info->hasMainApp != hasMainApp) {
 					info->hasMainApp = hasMainApp;
 					flags |= UpdateFlag::BotProfileWidget;
@@ -5760,6 +5762,9 @@ not_null<Dialogs::IndexedList*> Session::contactsNoChatsList() {
 }
 
 void Session::refreshChatListEntry(Dialogs::Key key) {
+	if (key.peer() && !Zen::AllowsChat(key.peer())) {
+		return;
+	}
 	Expects(key.entry()->folderKnown());
 
 	using namespace Dialogs;

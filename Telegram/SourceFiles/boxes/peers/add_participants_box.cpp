@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "boxes/peers/add_participants_box.h"
+#include "core/zen.h"
 
 #include "api/api_chat_participants.h"
 #include "api/api_invite_links.h"
@@ -1928,7 +1929,7 @@ void AddSpecialBoxSearchController::searchParticipantsDone(
 }
 
 void AddSpecialBoxSearchController::requestGlobal() {
-	if (_query.isEmpty()) {
+	if (!Zen::Available(Zen::Feature::GlobalSearch) || _query.isEmpty()) {
 		_globalLoaded = true;
 		return;
 	}
