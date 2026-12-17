@@ -4,6 +4,7 @@
 #include "core/zen_archive.h"
 #include "core/zen_ghost.h"
 #include "base/timer.h"
+#include <rpl/event_stream.h>
 #include "mtproto/mtproto_auth_key.h"
 
 class HistoryItem;
@@ -27,6 +28,7 @@ public:
 #endif
 
 	void observe(not_null<HistoryItem*> item, bool gap = false);
+	void unloadedEdit(uint64 peer, int64 id, int64 edited, const QString &text);
 	void removed(uint64 peer, int64 id);
 	void removedPrivate(int64 id);
 	void clear(uint64 peer = 0, int64 id = 0,
@@ -52,6 +54,7 @@ private:
 	base::Timer _expiry;
 	bool _failed = false;
 	bool _closed = false;
+	rpl::event_stream<> _invalidated;
 };
 
 } // namespace Zen

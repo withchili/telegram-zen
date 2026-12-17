@@ -56,14 +56,15 @@ struct Archive {
 			if (last.edited > value.edited) {
 				return false;
 			}
-			if (last.text == value.text && row.eligible == deletions) {
-				if (last.edited == value.edited) {
+			if (last.text == value.text) {
+				if (last.edited == value.edited && row.eligible == deletions) {
 					return false;
 				}
+				row.eligible = deletions;
 				list.back().edited = value.edited;
 				return true;
 			}
-			if (!edits || last.text == value.text) {
+			if (!edits) {
 				list.clear();
 			}
 		}

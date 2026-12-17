@@ -68,8 +68,10 @@ void Local::settings(Controller controller) {
 				.text = Text(u"Delete this account’s local archive?"_q,
 					u"Удалить весь локальный архив этого аккаунта?"_q),
 				.confirmed = crl::guard(_session, [=](Fn<void()> close) {
-					clear();
-					save();
+					if (!Core::App().passcodeLocked()) {
+						clear();
+						save();
+					}
 					close();
 				}),
 			}));
@@ -167,6 +169,9 @@ void Local::show(Controller controller, Key key) {
 	}
 	controller->show(Box([=](Panel box) {
 		Protect(box);
+		_invalidated.events() | rpl::on_next([=] {
+			box->closeBox();
+		}, box->lifetime());
 		box->setTitle(rpl::single(key.id
 			? Text(u"Edit history"_q, u"История изменений"_q)
 			: Text(u"Deleted messages"_q, u"Удалённые сообщения"_q)));
@@ -179,10 +184,9 @@ void Local::show(Controller controller, Key key) {
 					: Text(u"Clear all local copies and versions in this chat, including topics?"_q,
 						u"Очистить копии и версии всего чата, включая темы?"_q),
 				.confirmed = crl::guard(box, [=](Fn<void()> close) {
+					close();
 					clear(key.peer, id);
 					save();
-					close();
-					box->closeBox();
 				}),
 			}), Ui::LayerOption::KeepOther);
 		};

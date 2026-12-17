@@ -13,15 +13,15 @@
 #include "mainwidget.h"
 #include "dialogs/dialogs_key.h"
 #include "data/data_forum_topic.h"
-#include "ui/widgets/labels.h"
-#include <QtCore/QTimer>
-#include <QtWidgets/QLabel>
+#include "ui/rp_widget.h"
 #include "storage/details/storage_file_utilities.h"
 #include "storage/serialize_common.h"
 #include "window/window_session_controller.h"
 
 #include <QtCore/QDateTime>
 #include <QtCore/QSaveFile>
+#include <QtCore/QTimer>
+#include <QtWidgets/QLabel>
 
 namespace Zen {
 namespace {
@@ -172,7 +172,9 @@ bool Local::save() {
 	envelope.stream << _extension;
 	const auto root = _session->local().peekLegacyLocalKey();
 	auto file = QSaveFile(_path);
-	if (root && envelope.data.size() < kLimit - 32
+	if (root && out.status() == QDataStream::Ok
+		&& envelope.stream.status() == QDataStream::Ok
+		&& envelope.data.size() < kLimit - 32
 		&& file.open(QIODevice::WriteOnly)) {
 		const auto data = PrepareEncrypted(envelope, root);
 		if (file.write(data) == data.size() && file.commit()) {
@@ -210,11 +212,13 @@ void Local::dirty() {
 
 void Local::expire() {
 	if (_archive.expire(QDateTime::currentSecsSinceEpoch())) {
+		_invalidated.fire({});
 		save();
 	}
 }
 
 void Local::logout() {
+	_invalidated.fire({});
 	_closed = true;
 	_flush.cancel();
 	_expiry.cancel();
@@ -239,6 +243,7 @@ void Local::observe(not_null<HistoryItem*> item, bool gap) {
 		return;
 	}
 	if (!item->isRegular() || item->isService() || item->media()
+		|| item->isEphemeral() || item->isFakeHistoryItem() || item->isSponsored()
 		|| item->ttlDestroyAt() || item->forbidsSaving()
 		|| item->originalText().text.isEmpty()) {
 		clear(k.peer, k.id);
@@ -250,6 +255,28 @@ void Local::observe(not_null<HistoryItem*> item, bool gap) {
 		edit ? edit->date : 0,
 		item->originalText().text.toStdString(),
 		gap,
+	})) {
+		dirty();
+	}
+}
+
+void Local::unloadedEdit(uint64 peer, int64 id, int64 edited, const QString &text) {
+	if (_closed || _failed || _archive.rows.empty()) {
+		return;
+	}
+	const auto i = _archive.rows.lower_bound({ peer, id });
+	if (i == _archive.rows.end() || i->first.peer != peer || i->first.id != id
+		|| i->second.deleted) {
+		return;
+	}
+	const auto chat = _session->data().peerLoaded(PeerId(peer));
+	if (!AllowsChat(chat) || chat->messagesTTL() || !chat->allowsForwarding()
+		|| text.isEmpty()) {
+		clear(peer, id);
+		return;
+	}
+	if (_archive.observe(i->first, i->second.author, i->second.sent, {
+		QDateTime::currentSecsSinceEpoch(), edited, text.toStdString(), true,
 	})) {
 		dirty();
 	}
@@ -292,6 +319,7 @@ void Local::removed(uint64 peer, int64 id) {
 				banner->deleteLater();
 			};
 			controller->activeChatChanges() | rpl::on_next(hide, banner->lifetime());
+			_invalidated.events() | rpl::on_next(hide, banner->lifetime());
 			Core::App().passcodeLockChanges() | rpl::on_next(hide, banner->lifetime());
 			QTimer::singleShot(8000, banner, hide);
 		}
@@ -315,6 +343,7 @@ void Local::removedPrivate(int64 id) {
 
 void Local::clear(uint64 peer, int64 id, int64 from, int64 till) {
 	if (_archive.clear(peer, id, from, till)) {
+		_invalidated.fire({});
 		dirty();
 	}
 }

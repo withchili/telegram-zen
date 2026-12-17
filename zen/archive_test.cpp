@@ -51,4 +51,17 @@ int main() {
 	assert(b.rows.at(chat).versions.size() == 1);
 	assert(b.rows.at(chat).versions.front().text == "B");
 	assert(b.clear() && b.rows.empty());
+	b.edits = true;
+	b.observe(chat, 4, 1, first);
+	b.observe(chat, 4, 1, second);
+	b.deletions = false;
+	b.observe(chat, 4, 1, second);
+	assert(b.rows.at(chat).versions.size() == 2);
+	b.removed(1, 100, 4);
+	assert(b.rows.empty());
+	b.observe(chat, 4, 1, last);
+	assert(b.rows.at(chat).versions.front().gap);
+	b.deletions = true;
+	b.removed(1, 100, 7);
+	assert(b.rows.empty());
 }

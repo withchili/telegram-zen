@@ -3172,6 +3172,16 @@ void Session::updateEditedMessage(const MTPMessage &data) {
 		return message(peerFromMTP(data.vpeer_id()), data.vid().v);
 	});
 	if (!existing) {
+		if (data.type() == mtpc_message) {
+			const auto &message = data.c_message();
+			const auto peer = peerFromMTP(message.vpeer_id());
+			if (message.vmedia() || message.vttl_period() || message.is_noforwards()) {
+				_session->zen().clear(peer.value, message.vid().v);
+			} else {
+				_session->zen().unloadedEdit(peer.value, message.vid().v,
+					message.vedit_date().value_or_empty(), qs(message.vmessage()));
+			}
+		}
 		Reactions::CheckUnknownForUnread(this, data);
 		return;
 	}
@@ -3489,7 +3499,11 @@ void Session::processMessagesDeleted(
 
 void Session::processNonChannelMessagesDeleted(const QVector<MTPint> &data) {
 	for (const auto &id : data) {
-		_session->zen().removedPrivate(id.v);
+		if (const auto item = nonChannelMessage(id.v)) {
+			_session->zen().removed(item->history()->peer->id.value, id.v);
+		} else {
+			_session->zen().removedPrivate(id.v);
+		}
 	}
 	Tgw::ClearNonChannelStorage(_session, data);
 	auto toDestroy = std::vector<not_null<HistoryItem*>>();
