@@ -288,6 +288,17 @@ void Histories::readInboxTill(
 	Core::App().notifications().clearIncomingFromHistory(history);
 
 	const auto needsRequest = history->readInboxTillNeedsRequest(tillId);
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (needsRequest && session().zen().holdRead({ history->peer->id.value, 0 }, tillId.bare)) {
+		const auto remaining = history->countStillUnreadLocal(tillId);
+		history->setInboxReadTill(tillId);
+		if (remaining) {
+			history->setUnreadCount(*remaining);
+		}
+		history->updateChatListEntry();
+		return;
+	}
+#endif
 	if (!needsRequest && !force) {
 		DEBUG_LOG(("Reading: readInboxTill finish 1."));
 		return;
@@ -753,6 +764,13 @@ void Histories::sendReadRequests() {
 
 void Histories::sendReadRequest(not_null<History*> history, State &state) {
 	Expects(state.willReadTill > state.sentReadTill);
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (session().zen().holdRead({ history->peer->id.value, 0 }, state.willReadTill.bare)) {
+		state.willReadTill = 0;
+		state.willReadWhen = 0;
+		return;
+	}
+#endif
 
 	const auto tillId = state.sentReadTill = base::take(state.willReadTill);
 	state.willReadWhen = 0;

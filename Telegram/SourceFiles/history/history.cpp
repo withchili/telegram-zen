@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/history.h"
+#include "core/zen_local.h"
 #include "core/zen.h"
 
 #include "api/api_ai_compose_styles.h"
@@ -2175,6 +2176,11 @@ bool History::readInboxTillNeedsRequest(MsgId tillId) {
 	Expects(!tillId || IsServerMsgId(tillId));
 
 	readClientSideMessages();
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (session().zen().ghost.holds({ peer->id.value, 0 })) {
+		return IsServerMsgId(tillId) && (_inboxReadBefore.value_or(1) <= tillId);
+	}
+#endif
 	if (unreadMark()) {
 		owner().histories().changeDialogUnreadMark(this, false);
 	}
@@ -2284,6 +2290,9 @@ void History::applyInboxReadUpdate(
 		int stillUnread,
 		int32 channelPts) {
 	const auto folder = folderId ? owner().folderLoaded(folderId) : nullptr;
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	session().zen().confirmed({ peer->id.value, 0 }, upTo.bare);
+#endif
 	if (folder && this->folder() != folder) {
 		// If history folder is unknown or not synced, request both.
 		owner().histories().requestDialogEntry(this);
@@ -3558,11 +3567,19 @@ void History::applyDialog(
 		: folderId->v
 		? owner().folder(folderId->v).get()
 		: nullptr;
-	applyDialogFields(
-		folder,
-		data.vunread_count().v,
-		data.vread_inbox_max_id().v,
-		data.vread_outbox_max_id().v);
+	auto inbox = MsgId(data.vread_inbox_max_id().v);
+	auto unread = data.vunread_count().v;
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	const auto scope = Zen::Ghost::Scope{ peer->id.value, 0 };
+	session().zen().confirmed(scope, inbox.bare);
+	if (const auto local = session().zen().ghost.local(scope)) {
+		inbox = MsgId(local);
+		unread = (data.vtop_message().v <= local)
+			? 0
+			: countStillUnreadLocal(inbox).value_or(unread);
+	}
+#endif
+	applyDialogFields(folder, unread, inbox, data.vread_outbox_max_id().v);
 	applyDialogTopMessage(data.vtop_message().v);
 	setUnreadMark(data.is_unread_mark());
 	peer->setSpamMarked(data.is_spam());

@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_replies_list.h"
+#include "core/zen_local.h"
 
 #include "apiwrap.h"
 #include "core/application.h"
@@ -796,6 +797,14 @@ bool RepliesList::processMessagesIsEmpty(const MTPmessages_Messages &result) {
 void RepliesList::setInboxReadTill(
 		MsgId readTillId,
 		std::optional<int> unreadCount) {
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	const auto held = _history->session().zen().ghost.local(
+		{ _history->peer->id.value, _rootId.bare });
+	if (held > readTillId.bare) {
+		readTillId = MsgId(held);
+		unreadCount = std::nullopt;
+	}
+#endif
 	const auto newReadTillId = std::max(readTillId.bare, int64(1));
 	const auto ignore = (newReadTillId < _inboxReadTillId);
 	if (ignore) {
@@ -953,6 +962,14 @@ void RepliesList::readTill(
 				post->setCommentsInboxReadTill(now);
 			}
 		}
+#ifdef ZEN_EXPERIMENTAL_GHOST
+		if (_history->session().zen().holdRead(
+				{ _history->peer->id.value, _rootId.bare }, now.bare)) {
+			_readRequestTimer.cancel();
+			Core::App().notifications().clearIncomingFromHistory(_history);
+			return;
+		}
+#endif
 		if (!_readRequestTimer.isActive()) {
 			_readRequestTimer.callOnce(fast ? 0 : kReadRequestTimeout);
 		} else if (fast && _readRequestTimer.remainingTime() > 0) {
@@ -971,6 +988,12 @@ void RepliesList::sendReadTillRequest() {
 	const auto api = &_history->session().api();
 	api->request(base::take(_readRequestId)).cancel();
 
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (_history->session().zen().holdRead(
+			{ _history->peer->id.value, _rootId.bare }, computeInboxReadTillFull().bare)) {
+		return;
+	}
+#endif
 	_readRequestId = api->request(MTPmessages_ReadDiscussion(
 		_history->peer->input(),
 		MTP_int(_rootId),

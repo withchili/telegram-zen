@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "chat_helpers/emoji_interactions.h"
+#include "core/zen_local.h"
 
 #include "apiwrap.h"
 #include "base/random.h"
@@ -319,6 +320,12 @@ void EmojiInteractions::sendAccumulatedOutgoing(
 	}
 	const auto peer = item->history()->peer;
 	const auto emoji = from->emoji;
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (_session->zen().ghost.blocks(Zen::Signal::Typing)) {
+		animations.erase(from, till);
+		return;
+	}
+#endif
 	const auto requestId = _session->api().request(MTPmessages_SetTyping(
 		MTP_flags(0),
 		peer->input(),
@@ -470,6 +477,11 @@ void EmojiInteractions::setWaitingForDownload(bool waiting) {
 }
 
 void EmojiInteractions::playStarted(not_null<PeerData*> peer, QString emoji) {
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (_session->zen().ghost.blocks(Zen::Signal::Typing)) {
+		return;
+	}
+#endif
 	auto &map = _playStarted[peer];
 	const auto i = map.find(emoji);
 	const auto now = crl::now();

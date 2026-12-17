@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/main_window.h"
+#include "core/zen_local.h"
 
 #include "api/api_updates.h"
 #include "apiwrap.h"
@@ -971,7 +972,13 @@ void MainWindow::updateTitle() {
 		return;
 	}
 
-	const auto suffix = nativeTitleSuffix();
+	auto suffix = nativeTitleSuffix();
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (const auto sc = sessionController(); sc && !Core::App().passcodeLocked()
+		&& sc->session().zen().ghost.enabled) {
+		suffix += u" · Ghost"_q;
+	}
+#endif
 	const auto settings = Core::App().settings().windowTitleContent();
 	const auto locked = Core::App().passcodeLocked();
 	const auto counter = settings.hideTotalUnread

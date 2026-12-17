@@ -752,6 +752,13 @@ void Filler::addZen() {
 		0,
 		_topic ? _topic->rootId().bare : 0,
 	};
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (controller->session().zen().ghost.local({ key.peer, key.topic })) {
+		_addAction(Zen::Text(u"Mark as read on server"_q, u"Отметить прочитанным на сервере"_q), [=] {
+			controller->session().zen().confirmRead(controller, key);
+		}, nullptr);
+	}
+#endif
 	if (controller->session().zen().available(key)) {
 		_addAction(Zen::Text(u"Deleted messages"_q, u"Удалённые сообщения"_q), [=] {
 			controller->session().zen().show(controller, key);

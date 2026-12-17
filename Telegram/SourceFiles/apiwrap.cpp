@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "apiwrap.h"
+#include "core/zen_local.h"
 #include "core/zen.h"
 
 #include "api/api_ai_compose_styles.h"
@@ -77,6 +78,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_forum_topic.h"
 #include "data/data_histories.h"
 #include "data/data_history_messages.h"
+#include "data/data_document.h"
 #include "data/data_media_types.h"
 #include "data/data_message_reaction_id.h"
 #include "data/data_premium_limits.h"
@@ -1526,6 +1528,26 @@ void ApiWrap::migrateFail(not_null<PeerData*> peer, const QString &error) {
 	}
 }
 
+#ifdef ZEN_EXPERIMENTAL_GHOST
+namespace {
+
+bool HoldContents(not_null<HistoryItem*> item) {
+	const auto media = item->media();
+	if (item->ttlDestroyAt() || (media && media->ttlSeconds()) || item->isEphemeral()) {
+		return false;
+	}
+	const auto doc = media ? media->document() : nullptr;
+	const auto signal = (doc && doc->isVoiceMessage())
+		? Zen::Signal::Voice
+		: (doc && doc->isVideoMessage())
+		? Zen::Signal::Video
+		: Zen::Signal::Messages;
+	return item->history()->session().zen().ghost.blocks(signal);
+}
+
+} // namespace
+#endif
+
 void ApiWrap::markContentsRead(
 		const base::flat_set<not_null<HistoryItem*>> &items) {
 	auto markedIds = QVector<MTPint>();
@@ -1537,6 +1559,11 @@ void ApiWrap::markContentsRead(
 		if (!item->markContentsRead(true) || !item->isRegular()) {
 			continue;
 		}
+#ifdef ZEN_EXPERIMENTAL_GHOST
+		if (HoldContents(item)) {
+			continue;
+		}
+#endif
 		if (const auto channel = item->history()->peer->asChannel()) {
 			channelMarkedIds[channel].push_back(MTP_int(item->id));
 		} else {
@@ -1562,6 +1589,11 @@ void ApiWrap::markContentsRead(not_null<HistoryItem*> item) {
 	if (!item->markContentsRead(true) || !item->isRegular()) {
 		return;
 	}
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (HoldContents(item)) {
+		return;
+	}
+#endif
 	const auto ids = MTP_vector<MTPint>(1, MTP_int(item->id));
 	if (const auto channel = item->history()->peer->asChannel()) {
 		request(MTPchannels_ReadMessageContents(

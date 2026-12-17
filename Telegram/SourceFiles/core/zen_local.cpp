@@ -69,6 +69,28 @@ bool Local::load() {
 	auto raw = Serialize::read<MTP::AuthKey::Data>(envelope.stream);
 	auto encrypted = QByteArray();
 	envelope.stream >> encrypted;
+	if (!envelope.stream.atEnd()) {
+		envelope.stream >> _extension;
+	}
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	if (!_extension.isEmpty()) {
+		auto state = QDataStream(_extension);
+		state.setVersion(QDataStream::Qt_5_1);
+		state >> ghost.enabled >> ghost.mask;
+		while (!state.atEnd()) {
+			auto scope = Ghost::Scope();
+			auto id = int64();
+			state >> scope.first >> scope.second >> id;
+			if (!scope.first || id <= 0 || state.status() != QDataStream::Ok) {
+				return false;
+			}
+			ghost.positions.emplace(scope, id);
+		}
+		if (state.status() != QDataStream::Ok) {
+			return false;
+		}
+	}
+#endif
 	if (envelope.stream.status() != QDataStream::Ok || !envelope.stream.atEnd()) {
 		return false;
 	}
@@ -137,6 +159,17 @@ bool Local::save() {
 	envelope.stream << quint32(1) << quint64(_session->userId().bare);
 	_key->write(envelope.stream);
 	envelope.stream << PrepareEncrypted(payload, _key);
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	{
+		auto state = QDataStream(&_extension, QIODevice::WriteOnly | QIODevice::Truncate);
+		state.setVersion(QDataStream::Qt_5_1);
+		state << ghost.enabled << ghost.mask;
+		for (const auto &[scope, id] : ghost.positions) {
+			state << scope.first << scope.second << id;
+		}
+	}
+#endif
+	envelope.stream << _extension;
 	const auto root = _session->local().peekLegacyLocalKey();
 	auto file = QSaveFile(_path);
 	if (root && envelope.data.size() < kLimit - 32
@@ -149,6 +182,25 @@ bool Local::save() {
 	_failed = true;
 	return false;
 }
+
+#ifdef ZEN_EXPERIMENTAL_GHOST
+bool Local::holdRead(Ghost::Scope scope, int64 id) {
+	const auto was = ghost.local(scope);
+	const auto held = ghost.read(scope, id);
+	if (was != ghost.local(scope)) {
+		dirty();
+	}
+	return held;
+}
+
+void Local::confirmed(Ghost::Scope scope, int64 id) {
+	const auto was = ghost.local(scope);
+	ghost.confirmed(scope, id);
+	if (was != ghost.local(scope)) {
+		dirty();
+	}
+}
+#endif
 
 void Local::dirty() {
 	if (!_closed && !_failed && !_flush.isActive()) {

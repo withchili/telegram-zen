@@ -2,6 +2,7 @@
 #pragma once
 
 #include "core/zen_archive.h"
+#include "core/zen_ghost.h"
 #include "base/timer.h"
 #include "mtproto/mtproto_auth_key.h"
 
@@ -18,6 +19,12 @@ class Local final {
 public:
 	explicit Local(not_null<Main::Session*> session);
 	~Local();
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	Ghost ghost;
+	bool holdRead(Ghost::Scope scope, int64 id);
+	void confirmed(Ghost::Scope scope, int64 id);
+	void confirmRead(not_null<Window::SessionController*> controller, Key key);
+#endif
 
 	void observe(not_null<HistoryItem*> item, bool gap = false);
 	void removed(uint64 peer, int64 id);
@@ -40,6 +47,7 @@ private:
 	const QString _path;
 	MTP::AuthKeyPtr _key;
 	Archive _archive;
+	QByteArray _extension;
 	base::Timer _flush;
 	base::Timer _expiry;
 	bool _failed = false;

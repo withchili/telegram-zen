@@ -37,3 +37,33 @@ for filename, patterns in {
     for pattern in patterns:
         assert pattern not in (src / filename).read_text(), (filename, pattern)
 print('Zen rules and static integration checks passed')
+
+with tempfile.TemporaryDirectory() as tmp:
+    for source, options in [
+        ('archive_test.cpp', []),
+        ('ghost_test.cpp', []),
+        ('ghost_test.cpp', ['-DZEN_EXPERIMENTAL_GHOST']),
+    ]:
+        exe = Path(tmp) / 'test'
+        subprocess.run(['c++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
+                        *options, '-I', root, root / 'zen' / source, '-o', exe], check=True)
+        subprocess.run([exe], check=True)
+        print(source, options, 'OK')
+
+assert '1.4" OFF)' in (root / 'CMakeLists.txt').read_text()
+for filename, patterns in {
+    'data/data_session.cpp': ['zen().observe', 'zen().removedPrivate', 'zen().removed('],
+    'data/data_peer.cpp': ['zen().clear(id.value)'],
+    'data/data_histories.cpp': ['zen().holdRead', 'zen().clear'],
+    'data/data_replies_list.cpp': ['zen().holdRead'],
+    'main/main_session.cpp': ['_zen->logout()'],
+    'core/zen_local.cpp': ['PrepareEncrypted', 'DecryptLocal', 'QSaveFile',
+                           'passcodeLocked()', 'messagesTTL()', 'forbidsSaving()'],
+    'api/api_updates.cpp': ['Zen::Signal::Online'],
+    'api/api_send_progress.cpp': ['Zen::Signal::Recording', 'Zen::Signal::Uploading',
+                                  'Zen::Signal::Typing'],
+    'apiwrap.cpp': ['Zen::Signal::Voice', 'Zen::Signal::Video'],
+}.items():
+    for pattern in patterns:
+        assert pattern in (src / filename).read_text(), (filename, pattern)
+print('Archive and experimental wiring checks passed')

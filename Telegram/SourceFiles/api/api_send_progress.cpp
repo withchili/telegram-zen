@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "api/api_send_progress.h"
+#include "core/zen_local.h"
 
 #include "apiwrap.h"
 #include "base/unixtime.h"
@@ -113,6 +114,24 @@ void SendProgressManager::send(const Key &key, int progress) {
 		return;
 	}
 	using Type = SendProgressType;
+#ifdef ZEN_EXPERIMENTAL_GHOST
+	const auto signal = [&] {
+		switch (key.type) {
+		case Type::RecordVideo:
+		case Type::RecordVoice:
+		case Type::RecordRound: return Zen::Signal::Recording;
+		case Type::UploadVideo:
+		case Type::UploadVoice:
+		case Type::UploadRound:
+		case Type::UploadPhoto:
+		case Type::UploadFile: return Zen::Signal::Uploading;
+		default: return Zen::Signal::Typing;
+		}
+	}();
+	if (key.type != Type::Speaking && _session->zen().ghost.blocks(signal)) {
+		return;
+	}
+#endif
 	const auto action = [&]() -> MTPsendMessageAction {
 		const auto p = MTP_int(progress);
 		switch (key.type) {
