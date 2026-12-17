@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "inline_bots/bot_attach_web_view.h"
+#include "core/zen.h"
 
 #include "api/api_blocked_peers.h"
 #include "api/api_common.h"
@@ -2623,6 +2624,9 @@ void AttachWebView::openByUsername(
 		const QString &botUsername,
 		const QString &startCommand,
 		bool fullscreen) {
+	if (!Zen::Available(Zen::Feature::MiniApps)) {
+		return;
+	}
 	if (botUsername.isEmpty()
 		|| (_botUsername == botUsername
 			&& _startCommand == startCommand
@@ -2723,6 +2727,9 @@ void AttachWebView::closeAll() {
 }
 
 void AttachWebView::loadPopularAppBots() {
+	if (!Zen::Available(Zen::Feature::MiniApps)) {
+		return;
+	}
 	if (_popularAppBotsLoaded.current() || _popularAppBotsRequestId) {
 		return;
 	}
@@ -2763,6 +2770,12 @@ void AttachWebView::cancel() {
 }
 
 void AttachWebView::requestBots(Fn<void()> callback) {
+	if (!Zen::Available(Zen::Feature::MiniApps)) {
+		if (callback) {
+			callback();
+		}
+		return;
+	}
 	if (callback) {
 		_botsRequestCallbacks.push_back(std::move(callback));
 	}
@@ -2910,6 +2923,9 @@ void AttachWebView::resolveUsername(
 }
 
 void AttachWebView::open(WebViewDescriptor &&descriptor) {
+	if (!Zen::Available(Zen::Feature::MiniApps)) {
+		return;
+	}
 	if (Core::App().passcodeLocked()) {
 		return;
 	}

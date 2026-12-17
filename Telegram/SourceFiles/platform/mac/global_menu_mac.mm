@@ -50,7 +50,6 @@ struct ComputedState {
 	bool contactsDisabled = false;
 	bool addContactDisabled = false;
 	bool newGroupDisabled = false;
-	bool newChannelDisabled = false;
 	bool showTelegramDisabled = false;
 	Ui::MarkdownEnabledState markdown;
 
@@ -115,7 +114,6 @@ private:
 	QAction *_contacts = nullptr;
 	QAction *_addContact = nullptr;
 	QAction *_newGroup = nullptr;
-	QAction *_newChannel = nullptr;
 	QAction *_showTelegram = nullptr;
 	QAction *_fullScreen = nullptr;
 	QAction *_emoji = nullptr;
@@ -255,9 +253,6 @@ void Manager::retranslate() {
 	if (_newGroup) {
 		_newGroup->setText(tr::lng_mac_menu_new_group(tr::now));
 	}
-	if (_newChannel) {
-		_newChannel->setText(tr::lng_mac_menu_new_channel(tr::now));
-	}
 	if (_showTelegram) {
 		_showTelegram->setText(tr::lng_mac_menu_show(tr::now));
 	}
@@ -378,7 +373,6 @@ void Manager::recomputeState() {
 		.contactsDisabled = inactive || support,
 		.addContactDisabled = inactive,
 		.newGroupDisabled = inactive || support,
-		.newChannelDisabled = inactive || support,
 		.showTelegramDisabled = widget->isActive(),
 		.markdown = markdownState,
 	};
@@ -400,7 +394,6 @@ void Manager::recomputeState() {
 	ForceDisabled(_contacts, next.contactsDisabled);
 	ForceDisabled(_addContact, next.addContactDisabled);
 	ForceDisabled(_newGroup, next.newGroupDisabled);
-	ForceDisabled(_newChannel, next.newChannelDisabled);
 	ForceDisabled(_showTelegram, next.showTelegramDisabled);
 
 	const auto disabled = [&](const QString &tag) {
@@ -643,21 +636,6 @@ void Manager::buildWindowMenu(QMenu *window) {
 			receiver,
 			std::move(callback));
 	}
-	{
-		auto callback = [this] {
-			withActiveWindow([](not_null<Window::Controller*> w) {
-				const auto sc = w->sessionController();
-				if (!sc || w->locked()) {
-					return;
-				}
-				sc->showNewChannel();
-			});
-		};
-		_newChannel = window->addAction(
-			u"New Channel"_q,
-			receiver,
-			std::move(callback));
-	}
 	window->addSeparator();
 	_showTelegram = window->addAction(
 		u"Show Telegram"_q,
@@ -706,7 +684,7 @@ void Manager::destroy() {
 	_languageBound = false;
 	_about = _preferences = _logout = _undo = _redo = _cut = _copy
 		= _paste = _delete = _selectAll = _contacts = _addContact
-		= _newGroup = _newChannel = _showTelegram = _fullScreen
+		= _newGroup = _showTelegram = _fullScreen
 		= _emoji = _bold = _italic = _underline
 		= _strikeOut = _blockquote = _monospace = _clearFormat
 		= nullptr;

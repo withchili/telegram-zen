@@ -64,12 +64,8 @@ Ui::RpWidget *Badge::widget() const {
 }
 
 void Badge::setContent(Content content) {
-	if (!(_allowed & content.badge)
-		|| (!_session->premiumBadgesShown()
-			&& content.badge == BadgeType::Premium)) {
-		content.badge = BadgeType::None;
-	}
-	if (!(_allowed & content.badge)) {
+	content.emojiStatusId = {};
+	if (!(_allowed & content.badge) || content.badge == BadgeType::Premium) {
 		content.badge = BadgeType::None;
 	}
 	if (_content == content) {

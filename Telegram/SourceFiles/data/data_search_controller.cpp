@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_search_controller.h"
+#include "core/zen.h"
 
 #include "apiwrap.h"
 #include "data/data_channel.h"
@@ -102,6 +103,9 @@ std::optional<GlobalMediaRequest> PrepareGlobalMediaRequest(
 		Data::MessagePosition offsetPosition,
 		Storage::SharedMediaType type,
 		const QString &query) {
+	if (!Zen::Available(Zen::Feature::GlobalSearch)) {
+		return std::nullopt;
+	}
 	const auto filter = PrepareSearchFilter(type);
 	if (query.isEmpty() && filter.type() == mtpc_inputMessagesFilterEmpty) {
 		return std::nullopt;

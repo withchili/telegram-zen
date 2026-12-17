@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "api/api_chat_invite.h"
+#include "core/zen.h"
 
 #include "api/api_credits.h"
 #include "apiwrap.h"
@@ -682,6 +683,9 @@ void CheckChatInvite(
 		}
 		Core::App().hideMediaView();
 		const auto show = [&](not_null<PeerData*> chat) {
+			if (!Zen::AllowsChat(chat)) {
+				return;
+			}
 			const auto way = Window::SectionShow::Way::Forward;
 			if (const auto forum = chat->forum()) {
 				strong->showForum(forum, way);
@@ -690,7 +694,13 @@ void CheckChatInvite(
 			}
 		};
 		result.match([=](const MTPDchatInvite &data) {
-			const auto isGroup = !data.is_broadcast();
+			if (!Zen::AllowsInvite(
+					data.is_channel(),
+					data.is_megagroup(),
+					data.is_broadcast())) {
+				return;
+			}
+			const auto isGroup = true;
 			const auto hasPricing = !!data.vsubscription_pricing();
 			const auto canRefulfill = data.is_can_refulfill_subscription();
 			if (hasPricing

@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_widget.h"
+#include "core/zen.h"
 
 #include "api/api_authorizations.h"
 #include "api/api_chat_filters.h"
@@ -254,12 +255,7 @@ Widget::Widget(
 , _chatsFilterForTopBarSuggestion(controller->activeChatsFilterCurrent())
 , _scroll(this)
 , _scrollToTop(_scroll, st::dialogsToUp)
-, _stories((_layout != Layout::Child)
-	? std::make_unique<Stories::List>(
-		this,
-		st::dialogsStoriesList,
-		_storiesContents.events() | rpl::flatten_latest())
-	: nullptr)
+, _stories(nullptr)
 , _searchTimer([=] { search(); })
 , _peerSearch(&controller->session(), Api::PeerSearch::Type::WithSponsored)
 , _singleMessageSearch(&controller->session()) {
@@ -560,6 +556,8 @@ Widget::Widget(
 		setupAddStory();
 	}
 
+	_search->hide();
+	_searchForNarrowLayout->hide();
 	_searchForNarrowLayout->setAccessibleName(tr::lng_dlg_filter(tr::now));
 	_searchForNarrowLayout->setClickedCallback([=] {
 		_search->setFocusFast();
@@ -1562,7 +1560,7 @@ void Widget::setupMainMenuToggle() {
 		const auto filtersHidden = !controller()->filtersWidth();
 		_mainMenu.toggle->setVisible(filtersHidden);
 		_mainMenu.under->setVisible(filtersHidden);
-		_searchForNarrowLayout->setVisible(!filtersHidden);
+		_searchForNarrowLayout->hide();
 		updateControlsGeometry();
 	}, lifetime());
 
@@ -1817,29 +1815,6 @@ void Widget::setupShortcuts() {
 		using Command = Shortcuts::Command;
 
 		if (!controller()->activeChatCurrent()) {
-			request->check(Command::Search) && request->handle([=] {
-				if (const auto forum = _openedForum) {
-					const auto history = forum->history();
-					controller()->searchInChat(history);
-					return true;
-				} else if (_openedFolder) {
-					if (!_subsectionTopBar->searchSetFocus()) {
-						controller()->searchInChat(_openedFolder);
-					}
-					return true;
-				} else if (const auto community = _openedCommunity) {
-					if (!_subsectionTopBar->searchSetFocus()) {
-						const auto history = session().data().history(
-							community->channel());
-						controller()->searchInChat(history);
-					}
-					return true;
-				} else if (!_childList && _search->isVisible()) {
-					_search->setFocus();
-					return true;
-				}
-				return false;
-			});
 			request->check(Command::ShowChatMenu, 1) && request->handle([=] {
 				if (_inner) {
 					Window::ActivateWindow(controller());
@@ -2067,8 +2042,7 @@ bool Widget::searchActive() const {
 }
 
 void Widget::updateSuggestions(anim::type animated) {
-	const auto suggest = (searchActive() || _searchSuggestionsLocked)
-		&& !_searchState.inChat;
+	const auto suggest = Zen::Available(Zen::Feature::GlobalSearch);
 	if (_showAnimation
 		|| anim::Disabled()
 		|| !session().data().chatsListLoaded()) {
@@ -3114,6 +3088,9 @@ void Widget::loadMoreBlockedByDate() {
 }
 
 bool Widget::search(bool inCache, SearchRequestDelay delay) {
+	if (!Zen::AllowsSearch(searchInPeer(), controller()->activeChatCurrent().peer())) {
+		return false;
+	}
 	_processingSearch = true;
 	const auto guard = gsl::finally([&] {
 		_processingSearch = false;
@@ -3304,6 +3281,9 @@ bool Widget::search(bool inCache, SearchRequestDelay delay) {
 }
 
 bool Widget::peerSearchRequired() const {
+	if (!Zen::Available(Zen::Feature::GlobalSearch)) {
+		return false;
+	}
 	return _searchState.filterChatsList() && !_openedForum;
 }
 
@@ -3356,8 +3336,9 @@ void Widget::searchMessages(SearchState state) {
 			controller()->closeFolder();
 		}
 	}
-	applySearchState(std::move(state));
-	session().local().saveRecentSearchHashtags(_searchState.query);
+	if (!applySearchState(std::move(state))) {
+		return;
+	}
 
 	if (_childList) {
 		_childList->setInnerFocus();
@@ -3426,6 +3407,9 @@ void Widget::searchTopics() {
 }
 
 void Widget::searchMore() {
+	if (!Zen::AllowsSearch(searchInPeer(), controller()->activeChatCurrent().peer())) {
+		return;
+	}
 	const auto process = currentSearchProcess();
 	if (process->requestId
 		|| _historiesRequest
@@ -3556,92 +3540,9 @@ void Widget::searchMore() {
 }
 
 void Widget::requestPublicPosts(bool fromStart) {
-	if (!_postsProcess.lastId || !_postsProcess.lastPeer) {
-		fromStart = true;
-	}
-	const auto type = SearchRequestType{
-		.posts = true,
-		.start = fromStart,
-	};
-	using Flag = MTPchannels_SearchPosts::Flag;
-	_postsProcess.requestId = session().api().request(
-		MTPchannels_SearchPosts(
-			MTP_flags(Flag::f_hashtag),
-			MTP_string(_searchState.query.trimmed().mid(1)),
-			MTP_string(), // query
-			MTP_int(fromStart ? 0 : _postsProcess.nextRate),
-			(fromStart
-				? MTP_inputPeerEmpty()
-				: _postsProcess.lastPeer->input()),
-			MTP_int(fromStart ? 0 : _postsProcess.lastId),
-			MTP_int(kSearchPerPage),
-			MTP_long(0)) // allow_paid_stars
-	).done([=](const MTPmessages_Messages &result) {
-		searchReceived(type, result, &_postsProcess);
-	}).fail([=](const MTP::Error &error) {
-		searchFailed(type, error, &_postsProcess);
-	}).send();
-	if (fromStart) {
-		_postsProcess.queries.emplace(_postsProcess.requestId, _searchQuery);
-	}
 }
 
 void Widget::requestMessages(bool fromStart) {
-	if (!_searchProcess.lastId || !_searchProcess.lastPeer) {
-		fromStart = true;
-	}
-	const auto type = SearchRequestType{
-		.start = fromStart,
-	};
-	using Flag = MTPmessages_SearchGlobal::Flag;
-	const auto community = (_searchQueryTab == ChatSearchTab::ThisCommunity)
-		? _searchQueryCommunity
-		: nullptr;
-	const auto restrictFolder = (_searchQueryTab == ChatSearchTab::Archive)
-		|| !_searchQueryFromArchive;
-	const auto flags = (community
-		? Flag::f_community
-		: restrictFolder
-		? Flag::f_folder_id
-		: Flag())
-		| (_searchQueryFilter == ChatTypeFilter::Private
-			? Flag::f_users_only
-			: _searchQueryFilter == ChatTypeFilter::Groups
-			? Flag::f_groups_only
-			: _searchQueryFilter == ChatTypeFilter::Channels
-			? Flag::f_broadcasts_only
-			: Flag());
-	const auto folderId = (_searchQueryTab == ChatSearchTab::Archive)
-		? Data::Folder::kId
-		: 0;
-	_searchProcess.requestId = session().api().request(
-		MTPmessages_SearchGlobal(
-			MTP_flags(flags),
-			MTP_int(folderId),
-			(community ? community->inputChannel() : MTPInputChannel()),
-			MTP_string(_searchQuery),
-			MTP_inputMessagesFilterEmpty(),
-			MTP_int(0), // min_date
-			MTP_int(0), // max_date
-			MTP_int(fromStart ? 0 : _searchProcess.nextRate),
-			(fromStart
-				? MTP_inputPeerEmpty()
-				: _searchProcess.lastPeer->input()),
-			MTP_int(fromStart ? 0 : _searchProcess.lastId),
-			MTP_int(kSearchPerPage))
-	).done([=](const MTPmessages_Messages &result) {
-		searchReceived(type, result, &_searchProcess);
-	}).fail([=](const MTP::Error &error) {
-		searchFailed(type, error, &_searchProcess);
-	}).send();
-	if (!_searchProcess.lastId) {
-		_searchProcess.queries.emplace(
-			_searchProcess.requestId,
-			_searchQuery);
-	}
-	if (fromStart && _searchWithPostsPreview) {
-		requestPublicPosts(true);
-	}
 }
 
 auto Widget::currentSearchProcess() -> not_null<SearchProcessState*> {
@@ -4122,7 +4023,7 @@ void Widget::openChildList(
 		*opacity = value;
 		update();
 		_inner->update();
-		_search->setVisible(value < 1.);
+		_search->setVisible(value < 1. && searchInPeer());
 		if (!value && _childListShadow.get() != shadow) {
 			delete shadow;
 		}
@@ -4203,6 +4104,11 @@ void Widget::closeChildList(anim::type animated) {
 }
 
 bool Widget::applySearchState(SearchState state) {
+	if (state.inChat && !Zen::AllowsSearch(
+			state.inChat.peer(),
+			controller()->activeChatCurrent().peer())) {
+		return false;
+	}
 	if (_searchState == state) {
 		return true;
 	} else if (_childList) {
@@ -4341,6 +4247,14 @@ bool Widget::applySearchState(SearchState state) {
 		state.community = nullptr;
 	}
 
+	if (state.inChat) {
+		if (!Zen::AllowsSearch(state.inChat.peer(), controller()->activeChatCurrent().peer())) {
+			return false;
+		}
+		state.tab = topic ? ChatSearchTab::ThisTopic : ChatSearchTab::ThisPeer;
+	} else if (!state.query.isEmpty()) {
+		return false;
+	}
 	const auto migrateFrom = (peer
 		&& !topic
 		&& state.tab == ChatSearchTab::ThisPeer)
@@ -4350,6 +4264,7 @@ bool Widget::applySearchState(SearchState state) {
 		? peer->owner().history(migrateFrom).get()
 		: nullptr;
 	_searchState = state;
+	_search->setVisible(searchInPeer() != nullptr);
 	if (inChatChanged && _searchState.inChat && _stories) {
 		storiesExplicitCollapse();
 	}

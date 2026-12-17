@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "boxes/share_box.h"
+#include "core/zen.h"
 
 #include "api/api_premium.h"
 #include "apiwrap.h"
@@ -524,6 +525,9 @@ void ShareBox::updateScrollSkips() {
 }
 
 bool ShareBox::searchByUsername(bool searchCache) {
+	if (!Zen::Available(Zen::Feature::GlobalSearch)) {
+		return true;
+	}
 	auto query = _topics ? _recipientQuery : _select->getQuery();
 	if (query.isEmpty()) {
 		if (_peopleRequest) {
@@ -998,7 +1002,8 @@ ShareBox::Inner::Inner(
 	const auto addList = [&](not_null<Dialogs::IndexedList*> list) {
 		for (const auto &row : list->all()) {
 			if (const auto history = row->history()) {
-				if (!history->peer->isSelf()
+				if (Zen::AllowsChat(history->peer)
+					&& !history->peer->isSelf()
 					&& (history->asForum()
 						|| IsCommunity(history->peer)
 						|| _descriptor.filterCallback(history))) {

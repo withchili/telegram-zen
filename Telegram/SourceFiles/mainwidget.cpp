@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "mainwidget.h"
+#include "core/zen.h"
 
 #include "api/api_news_feed.h"
 #include "api/api_updates.h"
@@ -129,12 +130,6 @@ void ClearBotStartToken(PeerData *peer) {
 	return session->tryResolveWindow();
 }
 
-base::options::toggle ForceComposeSearchOneColumn({
-	.id = kForceComposeSearchOneColumn,
-	.name = "Force embedded search in chats",
-	.description = "Force in one-column mode the embedded search in chats.",
-});
-
 base::options::toggle OptionUseNewChatView({
 	.id = kOptionUseNewChatView,
 	.name = "New chat view",
@@ -144,7 +139,6 @@ base::options::toggle OptionUseNewChatView({
 
 } // namespace
 
-const char kForceComposeSearchOneColumn[] = "force-compose-search-one-column";
 const char kOptionUseNewChatView[] = "use-modern-chat-view";
 
 enum StackItemType {
@@ -870,70 +864,20 @@ void MainWidget::searchMessages(
 		const QString &query,
 		Dialogs::Key inChat,
 		PeerData *searchFrom) {
-	const auto complex = Data::HashtagWithUsernameFromQuery(query);
-	if (!complex.username.isEmpty()) {
-		_controller->showPeerByLink(Window::PeerByLinkInfo{
-			.usernameOrId = complex.username,
-			.text = complex.hashtag,
-			.resolveType = Window::ResolveType::HashtagSearch,
-		});
+	if (!Zen::AllowsSearch(inChat.peer(), _controller->activeChatCurrent().peer())) {
 		return;
 	}
-	auto tags = Data::SearchTagsFromQuery(query);
-	const auto type = _controller->windowId().type;
-	const auto archiveWindow = (type == Window::SeparateType::Archive);
-	if (_dialogs
-		&& (type != Window::SeparateType::News)
-		&& (!archiveWindow || inChat.folder())
-		&& (!ForceComposeSearchOneColumn.value()
-			|| !isOneColumn()
-			|| (inChat.peer()
-				&& inChat.peer()->isChannel()
-				&& inChat.peer()->asChannel()->isCommunity()))) {
+	if (inChat.topic() && _dialogs) {
 		auto state = Dialogs::SearchState{
-			.inChat = ((tags.empty() || inChat.sublist())
-				? inChat
-				: session().data().history(session().user())),
-			.fromPeer = inChat ? searchFrom : nullptr,
-			.tags = tags,
-			.query = tags.empty() ? query : QString(),
+			.inChat = inChat,
+			.fromPeer = searchFrom,
+			.query = query,
 		};
 		state.tab = state.defaultTabForMe();
-		closeFirstSection(anim::type::instant);
 		_dialogs->searchMessages(std::move(state));
-		if (isOneColumn()) {
-			_controller->clearSectionStack();
-		} else {
-			_dialogs->setInnerFocus();
-		}
-	} else {
-		if (const auto sublist = inChat.sublist()) {
-			using namespace HistoryView;
-			controller()->showSection(
-				std::make_shared<ChatMemento>(ChatViewId{
-					.history = sublist->owningHistory(),
-					.sublist = sublist,
-				}));
-		} else if (!tags.empty()) {
-			inChat = controller()->session().data().history(
-				controller()->session().user());
-		}
-		if ((!_mainSection
-			|| !_mainSection->searchInChatEmbedded(query, inChat, searchFrom))
-			&& !_history->searchInChatEmbedded(query, inChat, searchFrom)) {
-			const auto account = not_null(&session().account());
-			if (const auto window = Core::App().windowFor(account)) {
-				if (const auto controller = window->sessionController()) {
-					if (controller->content().get() != this) {
-						controller->widget()->activate();
-						controller->content()->searchMessages(
-							query,
-							inChat,
-							searchFrom);
-					}
-				}
-			}
-		}
+	} else if (!_mainSection
+			|| !_mainSection->searchInChatEmbedded(query, inChat, searchFrom)) {
+		_history->searchInChatEmbedded(query, inChat, searchFrom);
 	}
 }
 
@@ -1486,6 +1430,9 @@ void MainWidget::showHistory(
 		PeerId peerId,
 		const SectionShow &params,
 		MsgId showAtMsgId) {
+	if (peerId && !Zen::AllowsChat(session().data().peer(peerId))) {
+		return;
+	}
 	if (peerId && _controller->window().locked()) {
 		if (params.activation != anim::activation::background) {
 			_controller->window().activate();
@@ -1816,6 +1763,9 @@ bool MainWidget::handleDrawToReplyRequest(Data::DrawToReplyRequest request) {
 void MainWidget::showMessage(
 		not_null<const HistoryItem*> item,
 		const SectionShow &params) {
+	if (!Zen::AllowsChat(item->history()->peer)) {
+		return;
+	}
 	const auto peerId = item->history()->peer->id;
 	const auto itemId = item->id;
 	if (!v::is_null(params.origin)) {

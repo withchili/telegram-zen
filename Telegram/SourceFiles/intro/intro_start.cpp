@@ -21,8 +21,10 @@ StartWidget::StartWidget(
 	not_null<Data*> data)
 : Step(parent, account, data, true) {
 	setMouseTracking(true);
-	setTitleText(rpl::single(u"Telegram Desktop"_q));
-	setDescriptionText(tr::lng_intro_about());
+	setTitleText(rpl::single(u"Unofficial Telegram Zen"_q));
+	setDescriptionText(rpl::single(Lang::Id().startsWith(u"ru"_q)
+		? u"Неофициальный клиент на базе Telegram API"_q
+		: u"An unofficial client using the Telegram API"_q));
 	show();
 }
 

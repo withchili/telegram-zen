@@ -250,12 +250,6 @@ object_ptr<Ui::RpWidget> InnerWidget::setupContent(
 		if (_savedMessages) {
 			tabs.push_back(MakeChatsTabDescriptor());
 		}
-		if (!_topic && !_savedMessages) {
-			tabs.push_back(MakeStoriesTabDescriptor(tabsPeer));
-		}
-		if (!_topic && !_savedMessages && !_sublist) {
-			tabs.push_back(MakeGiftsTabDescriptor(_peer));
-		}
 		if ((_peer->isChat() || _peer->isMegagroup())
 			&& !_peer->isMonoforum()
 			&& !_topic
@@ -275,14 +269,6 @@ object_ptr<Ui::RpWidget> InnerWidget::setupContent(
 			countValue(Storage::SharedMediaType::Poll) | rpl::map(_1 > 0)));
 		addTab(Storage::SharedMediaType::RoundVoiceFile);
 		addTab(Storage::SharedMediaType::GIF);
-		if (!_topic && !_sublist && !_savedMessages) {
-			if (const auto user = _peer->asUser()) {
-				tabs.push_back(MakeCommonGroupsTabDescriptor(user));
-			}
-			if (_peer->asBot() || _peer->asBroadcast()) {
-				tabs.push_back(MakeSimilarPeersTabDescriptor(_peer));
-			}
-		}
 	};
 	const auto addTabsHost = [&] {
 		auto descriptors = std::vector<MediaTabDescriptor>();

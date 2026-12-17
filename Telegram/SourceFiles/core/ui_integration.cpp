@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/ui_integration.h"
+#include "core/zen.h"
 
 #include "api/api_feed_events.h"
 #include "api/api_text_entities.h"
@@ -495,6 +496,8 @@ bool UiIntegration::handleUrlClick(
 			opened();
 		}
 		return true;
+	} else if (Zen::TelegramHost(QUrl::fromUserInput(url).host().toLower().toStdString())) {
+		return true;
 	} else if (Core::App().passcodeLocked()) {
 		// A locked app opens no window of its own and logs in nowhere.
 		const auto my = context.value<ClickHandlerContext>();
@@ -504,25 +507,7 @@ bool UiIntegration::handleUrlClick(
 		}
 		return true;
 	} else if (local.startsWith(u"tonsite://"_q, Qt::CaseInsensitive)) {
-		const auto opened = Iv::Controller::IsGoodTonSiteUrl(local)
-			? HistoryView::VisitLinkOpenedCallback(context, Kind::InApp)
-			: nullptr;
-		Core::App().iv().showTonSite(local, context);
-		if (opened) {
-			opened();
-		}
 		return true;
-	} else if (Iv::PreferForUri(url)
-		&& !context.value<ClickHandlerContext>().ignoreIv) {
-		const auto my = context.value<ClickHandlerContext>();
-		if (const auto controller = my.sessionWindow.get()) {
-			Core::App().iv().openWithIvPreferred(
-				controller,
-				url,
-				context,
-				HistoryView::VisitIvShownCallback(context));
-			return true;
-		}
 	}
 
 	auto parsed = UrlForAutoLogin(url);

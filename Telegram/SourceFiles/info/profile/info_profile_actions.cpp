@@ -1715,15 +1715,6 @@ BlockPart DetailsFiller::makeInfo() {
 			};
 			phoneLabel->setContextMenuHook(hook);
 		}
-		auto label = user->isBot()
-			? tr::lng_info_about_label()
-			: tr::lng_info_bio_label();
-		const auto about = addInfoLine(
-			std::move(label),
-			AboutWithAdvancedValue(user));
-		setupAboutContextMenu(about.text, AboutWithAdvancedValue(user));
-		SetupAboutPeerIdDrag(about.text, user);
-
 		const auto usernameLine = addInfoOneLine(
 			UsernamesSubtext(_peer, tr::lng_info_username_label()),
 			UsernameValue(user, true) | rpl::map([=](TextWithEntities u) {
@@ -1787,37 +1778,6 @@ BlockPart DetailsFiller::makeInfo() {
 		fitLabelToButton(qrButton, usernameLine.subtext, rightSkip);
 		qrButton->setClickedCallback(showQr);
 
-		if (!user->isBot()) {
-			tracker.track(result->add(
-				CreateBirthday(result, controller, user),
-				{},
-				style::al_justify));
-			tracker.track(result->add(
-				CreateWorkingHours(result, user), {}, style::al_justify));
-
-			tracker.track(result->add(
-				CreateNotes(result, controller, user), {}, style::al_justify));
-
-			auto locationText = user->session().changes().peerFlagsValue(
-				user,
-				Data::PeerUpdate::Flag::BusinessDetails
-			) | rpl::map([=] {
-				const auto &details = user->businessDetails();
-				if (!details.location) {
-					return TextWithEntities();
-				} else if (!details.location.point) {
-					return TextWithEntities{ details.location.address };
-				}
-				return tr::link(
-					TextUtilities::SingleLine(details.location.address),
-					LocationClickHandler::Url(*details.location.point));
-			});
-			addInfoOneLine(
-				tr::lng_info_location_label(),
-				std::move(locationText),
-				QString()
-			).text->setLinksTrusted();
-		}
 	} else {
 		const auto topicRootId = _topic ? _topic->rootId() : 0;
 		const auto addToLink = topicRootId
@@ -2812,10 +2772,6 @@ BlockPart DetailsFiller::makeTopicsList(not_null<Data::Forum*> forum) {
 void DetailsFiller::buildBlocks() {
 	Expects(!_topic || !_topic->creating());
 
-	if (const auto user = _sublist ? nullptr : _peer->asUser()) {
-		_blocks.add(makePersonalChannel(user));
-		_blocks.addSeparator();
-	}
 	if (Data::PeerLinkedCommunityId(_peer)) {
 		_blocks.add(makeCommunityLink(_peer));
 		addCommunityHiddenNote();

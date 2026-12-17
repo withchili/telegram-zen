@@ -28,7 +28,6 @@ constexpr auto kAllTypes = {
 	Flag::Contacts,
 	Flag::NonContacts,
 	Flag::Groups,
-	Flag::Channels,
 	Flag::Bots,
 	Flag::NoMuted,
 	Flag::NoRead,

@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_peer.h"
+#include "core/zen.h"
 
 #include "api/api_chat_participants.h"
 #include "api/api_sensitive_content.h"
@@ -164,7 +165,7 @@ bool ApplyBotMenuButton(
 		const MTPBotMenuButton *button) {
 	auto text = QString();
 	auto url = QString();
-	if (button) {
+	if (button && Zen::Available(Zen::Feature::MiniApps)) {
 		button->match([&](const MTPDbotMenuButton &data) {
 			text = qs(data.vtext());
 			url = qs(data.vurl());
@@ -2067,6 +2068,9 @@ const Data::WallPaper *PeerData::wallPaper() const {
 }
 
 bool PeerData::hasActiveStories() const {
+	if (!Zen::Available(Zen::Feature::Stories)) {
+		return false;
+	}
 	if (const auto user = asUser()) {
 		return user->hasActiveStories();
 	} else if (const auto channel = asChannel()) {
@@ -2076,6 +2080,9 @@ bool PeerData::hasActiveStories() const {
 }
 
 bool PeerData::hasUnreadStories() const {
+	if (!Zen::Available(Zen::Feature::Stories)) {
+		return false;
+	}
 	if (const auto user = asUser()) {
 		return user->hasUnreadStories();
 	} else if (const auto channel = asChannel()) {

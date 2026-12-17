@@ -1,11 +1,11 @@
-/*
-This file is part of Telegram Desktop,
+/*This file is part of Telegram Desktop,
 the official desktop application for the Telegram messaging service.
 
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "boxes/peer_list_controllers.h"
+#include "core/zen.h"
 
 #include "api/api_chat_participants.h"
 #include "api/api_premium.h" // MessageMoneyRestriction.
@@ -263,6 +263,9 @@ PeerListGlobalSearchController::PeerListGlobalSearchController(
 }
 
 void PeerListGlobalSearchController::searchQuery(const QString &query) {
+	if (!Zen::Available(Zen::Feature::GlobalSearch)) {
+		return;
+	}
 	if (_query != query) {
 		_query = query;
 		_requestId = 0;
@@ -474,7 +477,6 @@ ChatsListBoxController::ChatsListBoxController(
 
 void ChatsListBoxController::prepare() {
 	setSearchNoResultsText(tr::lng_blocked_list_not_found(tr::now));
-	delegate()->peerListSetSearchMode(PeerListSearchMode::Enabled);
 
 	prepareViewHook();
 
@@ -1036,6 +1038,9 @@ QString ChooseRecipientBoxController::savedMessagesChatStatus() const {
 
 auto ChooseRecipientBoxController::createRow(
 		not_null<History*> history) -> std::unique_ptr<Row> {
+	if (!Zen::AllowsChat(history->peer)) {
+		return nullptr;
+	}
 	const auto peer = history->peer;
 	const auto skip = _filter
 		? !_filter(history)

@@ -6,7 +6,9 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/history_item_reply_markup.h"
+#include "core/zen.h"
 
+#include "core/local_url_handlers.h"
 #include "data/data_session.h"
 #include "history/history_item.h"
 #include "history/history_item_components.h"
@@ -421,7 +423,11 @@ void HistoryMessageMarkupData::fillRows(const QVector<Row> &list) {
 		row.reserve(buttons.size());
 		for (const auto &button : buttons) {
 			auto parsed = ParseButton(button);
-			if (!parsed) {
+			if (!parsed || (!Zen::Available(Zen::Feature::MiniApps)
+				&& (parsed->type == Type::SimpleWebView
+					|| parsed->type == Type::WebView
+					|| (parsed->type == Type::Url
+						&& Core::IsMiniAppUrl(QString::fromUtf8(parsed->data)))))) {
 				continue;
 			}
 			if (parsed->type == Type::SwitchInline) {
